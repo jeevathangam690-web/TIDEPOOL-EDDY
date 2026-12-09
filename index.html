@@ -9,6 +9,7 @@
     <script src="js/physics.js" defer></script>
     <script src="js/player.js" defer></script>
     <script src="js/levels.js" defer></script>
+    <script src="js/spool.js" defer></script>
     <script src="js/bobbins.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
@@ -86,6 +87,7 @@
             <h2 id="instructions-title">The shore is yours.</h2>
             <p class="sub-screen-description">
               Run along the shore, leap over rocks, and wind each bobbin's target pattern.
+              Conserve spool energy and pause to cool it if it overheats.
             </p>
             <div class="control-guide">
               <div class="control-keys" aria-label="Left and right arrow keys or A and D">
@@ -131,7 +133,48 @@
               </button>
             </div>
 
-            <p class="bobbin-description">Follow the target from anchor to anchor.</p>
+            <p class="bobbin-description">
+              Follow the target from anchor to anchor. Winding uses energy and heats the spool.
+            </p>
+            <div class="resource-meters" data-spool-display aria-label="Spool energy and temperature">
+              <div class="resource-meter energy-meter">
+                <div class="meter-heading">
+                  <span>SPOOL ENERGY</span>
+                  <strong><span data-energy-value>--</span><small>%</small></strong>
+                </div>
+                <div
+                  class="meter-track"
+                  data-energy-track
+                  role="progressbar"
+                  aria-label="Spool energy"
+                  aria-valuemin="0"
+                  aria-valuenow="0"
+                  aria-valuemax="100"
+                >
+                  <span data-energy-fill></span>
+                </div>
+              </div>
+              <div class="resource-meter temperature-meter">
+                <div class="meter-heading">
+                  <span>SPOOL TEMP</span>
+                  <strong><span data-temperature-value>--</span><small>°C</small></strong>
+                </div>
+                <div
+                  class="meter-track"
+                  data-temperature-track
+                  role="progressbar"
+                  aria-label="Spool temperature"
+                  aria-valuemin="0"
+                  aria-valuenow="0"
+                  aria-valuemax="100"
+                >
+                  <span data-temperature-fill></span>
+                </div>
+              </div>
+              <p class="overheat-warning" data-overheat-warning hidden>
+                SPOOL OVERHEATED · PAUSE TO COOL
+              </p>
+            </div>
             <div class="target-pattern">
               <p class="pattern-label">TARGET THREAD</p>
               <div class="pattern-list" id="target-pattern" aria-label="Target thread pattern"></div>
@@ -195,10 +238,64 @@
 
         <section class="game-hud" id="game-hud" aria-label="Level controls" hidden>
           <div class="hud-top">
-            <p class="hud-level"><span class="status-dot"></span> LEVEL 01 <span>·</span> FIRST LIGHT</p>
+            <p class="hud-level">
+              <span class="status-dot"></span>
+              <span id="hud-level-label">LEVEL 01 · FIRST LIGHT</span>
+            </p>
+            <div class="resource-meters hud-meters" data-spool-display aria-label="Spool energy and temperature">
+              <div class="resource-meter energy-meter">
+                <div class="meter-heading">
+                  <span>SPOOL ENERGY</span>
+                  <strong><span data-energy-value>--</span><small>%</small></strong>
+                </div>
+                <div
+                  class="meter-track"
+                  data-energy-track
+                  role="progressbar"
+                  aria-label="Spool energy"
+                  aria-valuemin="0"
+                  aria-valuenow="0"
+                  aria-valuemax="100"
+                >
+                  <span data-energy-fill></span>
+                </div>
+              </div>
+              <div class="resource-meter temperature-meter">
+                <div class="meter-heading">
+                  <span>SPOOL TEMP</span>
+                  <strong><span data-temperature-value>--</span><small>°C</small></strong>
+                </div>
+                <div
+                  class="meter-track"
+                  data-temperature-track
+                  role="progressbar"
+                  aria-label="Spool temperature"
+                  aria-valuemin="0"
+                  aria-valuenow="0"
+                  aria-valuemax="100"
+                >
+                  <span data-temperature-fill></span>
+                </div>
+              </div>
+              <p class="overheat-warning" data-overheat-warning hidden>
+                SPOOL OVERHEATED · PAUSE TO COOL
+              </p>
+            </div>
             <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
           </div>
           <p class="hud-hint">← → / A D MOVE <span>·</span> SPACE JUMP <span>·</span> E BOBBIN</p>
+        </section>
+
+        <section class="game-over-overlay" id="game-over-screen" aria-labelledby="game-over-title" hidden>
+          <div class="game-over-card">
+            <p class="eyebrow">The spool has run dry</p>
+            <h2 id="game-over-title">Game Over</h2>
+            <p id="game-over-message">There is no energy left to wind this pattern.</p>
+            <div class="game-over-actions">
+              <button class="wind-button" id="retry-level" type="button">Retry Level</button>
+              <button class="hud-menu-button" id="game-over-menu" type="button">Main menu</button>
+            </div>
+          </div>
         </section>
       </section>
 

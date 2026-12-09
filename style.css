@@ -683,6 +683,10 @@ canvas {
   color: #f0a196;
 }
 
+.bobbin-feedback.is-warning {
+  color: #ffd18a;
+}
+
 .bobbin-actions {
   display: flex;
   align-items: center;
@@ -856,6 +860,164 @@ kbd {
 
 .hud-hint span {
   color: var(--sand);
+}
+
+.resource-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 13px;
+  padding: 9px 11px;
+  border: 1px solid rgb(217 237 207 / 16%);
+  border-radius: 9px;
+  background: rgb(3 27 36 / 48%);
+}
+
+.bobbin-panel .resource-meters {
+  margin: 0 0 12px;
+}
+
+.hud-meters {
+  width: min(34vw, 320px);
+  flex: 0 1 320px;
+  backdrop-filter: blur(8px);
+}
+
+.resource-meter {
+  min-width: 0;
+}
+
+.meter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: rgb(228 240 227 / 72%);
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.meter-heading strong {
+  color: var(--soft-white);
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.meter-heading small {
+  margin-left: 2px;
+  color: var(--sea-glass);
+  font-size: 8px;
+}
+
+.meter-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(224 242 222 / 13%);
+}
+
+.meter-track > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 120ms linear;
+}
+
+.energy-meter .meter-track > span {
+  background: linear-gradient(90deg, #6cc4a5, #d5d98c);
+  box-shadow: 0 0 10px rgb(108 196 165 / 40%);
+}
+
+.temperature-meter .meter-track > span {
+  background: linear-gradient(90deg, #5fc4c1, #eacb79 68%, #ed806f);
+  box-shadow: 0 0 10px rgb(234 203 121 / 32%);
+}
+
+.resource-meters.is-low .energy-meter .meter-heading strong {
+  color: #ff9a83;
+}
+
+.resource-meters.is-overheated {
+  border-color: rgb(239 133 105 / 58%);
+}
+
+.resource-meters.is-overheated .temperature-meter .meter-heading strong {
+  color: #ffad86;
+}
+
+.overheat-warning {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffc18f;
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  animation: warning-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.game-over-overlay {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(4 24 33 / 76%);
+  backdrop-filter: blur(6px);
+}
+
+.game-over-card {
+  width: min(100%, 430px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid rgb(239 190 139 / 36%);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgb(29 55 59 / 98%), rgb(11 38 47 / 98%));
+  box-shadow: 0 24px 70px rgb(0 0 0 / 42%);
+  text-align: center;
+  animation: screen-arrive 240ms ease both;
+}
+
+.game-over-card .eyebrow {
+  margin-bottom: 7px;
+  color: #f0b78c;
+}
+
+.game-over-card h2 {
+  margin: 0;
+  color: var(--soft-white);
+  font-size: clamp(28px, 5vw, 40px);
+  letter-spacing: -0.035em;
+}
+
+.game-over-card > p:not(.eyebrow) {
+  margin: 10px 0 22px;
+  color: rgb(236 246 230 / 76%);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.game-over-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.game-over-actions .hud-menu-button {
+  pointer-events: auto;
+}
+
+@keyframes warning-pulse {
+  from {
+    opacity: 0.68;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .game-footer {
@@ -1113,7 +1275,29 @@ kbd {
     font-size: 8px;
   }
 
+  .hud-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+  }
+
+  .hud-level {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hud-meters {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    flex: none;
+    gap: 6px 9px;
+    padding: 6px 8px;
+  }
+
   .hud-menu-button {
+    grid-column: 2;
+    grid-row: 1;
     padding: 6px 8px;
     font-size: 9px;
   }

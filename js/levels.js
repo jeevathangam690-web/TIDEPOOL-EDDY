@@ -1,6 +1,6 @@
 window.Tidepool = window.Tidepool || {};
 
-function createLevel(number, name, stationX, targetPattern) {
+function createLevel(number, name, stationX, targetPattern, spoolSettings) {
   const width = 960;
   const height = 540;
   const groundY = 500;
@@ -23,6 +23,7 @@ function createLevel(number, name, stationX, targetPattern) {
     groundY,
     bounds: { left: 0, right: width, top: 0, bottom: height },
     playerStart: { x: 480, y: groundY },
+    spoolSettings,
     platforms,
     obstacles,
     colliders: [...platforms, ...obstacles],
@@ -40,11 +41,71 @@ function createLevel(number, name, stationX, targetPattern) {
 }
 
 window.Tidepool.levels = [
-  createLevel(1, "First Light", 560, ["B", "A", "B", "A"]),
-  createLevel(2, "Shellsong Cove", 395, ["A", "B", "A", "A", "B"]),
-  createLevel(3, "Kelp Garden", 565, ["B", "B", "A", "B", "A", "A"]),
-  createLevel(4, "Moonlit Inlet", 415, ["A", "A", "B", "A", "B", "B"]),
-  createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"])
+  createLevel(1, "First Light", 560, ["B", "A", "B", "A"], {
+    energyCapacity: 100,
+    startingEnergy: 100,
+    energyPerWind: 8,
+    initialTemperature: 24,
+    maxTemperature: 100,
+    heatPerWind: 12,
+    heatPerSecond: 22,
+    coolPerSecond: 18,
+    overheatThreshold: 82,
+    recoveryTemperature: 46,
+    windInterval: 0.35
+  }),
+  createLevel(2, "Shellsong Cove", 395, ["A", "B", "A", "A", "B"], {
+    energyCapacity: 115,
+    startingEnergy: 115,
+    energyPerWind: 8,
+    initialTemperature: 22,
+    maxTemperature: 100,
+    heatPerWind: 13,
+    heatPerSecond: 20,
+    coolPerSecond: 19,
+    overheatThreshold: 84,
+    recoveryTemperature: 44,
+    windInterval: 0.38
+  }),
+  createLevel(3, "Kelp Garden", 565, ["B", "B", "A", "B", "A", "A"], {
+    energyCapacity: 130,
+    startingEnergy: 120,
+    energyPerWind: 10,
+    initialTemperature: 26,
+    maxTemperature: 100,
+    heatPerWind: 14,
+    heatPerSecond: 24,
+    coolPerSecond: 20,
+    overheatThreshold: 86,
+    recoveryTemperature: 48,
+    windInterval: 0.34
+  }),
+  createLevel(4, "Moonlit Inlet", 415, ["A", "A", "B", "A", "B", "B"], {
+    energyCapacity: 110,
+    startingEnergy: 90,
+    energyPerWind: 9,
+    initialTemperature: 23,
+    maxTemperature: 100,
+    heatPerWind: 15,
+    heatPerSecond: 23,
+    coolPerSecond: 21,
+    overheatThreshold: 83,
+    recoveryTemperature: 45,
+    windInterval: 0.4
+  }),
+  createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"], {
+    energyCapacity: 150,
+    startingEnergy: 130,
+    energyPerWind: 10,
+    initialTemperature: 25,
+    maxTemperature: 100,
+    heatPerWind: 16,
+    heatPerSecond: 25,
+    coolPerSecond: 22,
+    overheatThreshold: 88,
+    recoveryTemperature: 48,
+    windInterval: 0.32
+  })
 ];
 window.Tidepool.startingLevel = window.Tidepool.levels[0];
 

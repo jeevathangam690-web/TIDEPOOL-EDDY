@@ -150,11 +150,58 @@ function drawBobbin(context, station, timeSeconds, isNearby, active) {
 window.Tidepool.BobbinSystem = class BobbinSystem {
   constructor() {
     this.session = null;
+    this.level = null;
+    this.spool = null;
+  }
+
+  startLevel(level) {
+    this.session = null;
+    this.level = level;
+    this.spool = new window.Tidepool.SpoolMeter(level.spoolSettings);
+  }
+
+  getSpoolStatus() {
+    return this.spool ? this.spool.getStatus() : null;
+  }
+
+  update(deltaSeconds, winding) {
+    if (!this.spool) {
+      return null;
+    }
+
+    const activeWinding = Boolean(
+      winding && this.session && !this.session.state.completed
+    );
+    const wasOverheated = this.spool.overheated;
+    this.spool.update(deltaSeconds, activeWinding);
+
+    let windResult = null;
+    if (activeWinding && this.spool.canWind()) {
+      windResult = this.wind();
+    }
+
+    const overheatChanged = wasOverheated !== this.spool.overheated;
+    if (overheatChanged && this.session && !this.session.state.completed) {
+      const { state } = this.session;
+      state.feedback = this.spool.overheated
+        ? "Spool overheated! Let it cool before winding again."
+        : "Spool cooled down. Winding is ready.";
+      state.feedbackType = this.spool.overheated ? "warning" : "neutral";
+    }
+
+    return {
+      status: this.getSpoolStatus(),
+      windResult,
+      overheatChanged
+    };
   }
 
   enter(level, player) {
     if (this.session) {
       return this.session;
+    }
+    if (!this.spool || this.level !== level) {
+      this.startLevel(level);
     }
 
     let nearestStation = null;
@@ -209,6 +256,18 @@ window.Tidepool.BobbinSystem = class BobbinSystem {
       return { correct: false, complete: true, state };
     }
 
+    const spoolResult = this.spool.consumeWind();
+    if (spoolResult.gameOver) {
+      return { ...spoolResult, state };
+    }
+    if (spoolResult.overheated || spoolResult.rateLimited) {
+      state.feedback = spoolResult.overheated
+        ? "Spool overheated! Let it cool before winding again."
+        : "Give the spool a moment before winding again.";
+      state.feedbackType = spoolResult.overheated ? "warning" : "neutral";
+      return { ...spoolResult, state };
+    }
+
     const expected = station.targetPattern[state.progress];
     const selected = state.selectedNode;
     const correct = selected === expected;
@@ -239,6 +298,7 @@ window.Tidepool.BobbinSystem = class BobbinSystem {
     }
 
     return {
+      ...spoolResult,
       correct,
       complete: state.completed,
       expected,

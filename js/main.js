@@ -15,8 +15,11 @@ const levelScreen = document.querySelector("#level-screen");
 const instructionsScreen = document.querySelector("#instructions-screen");
 const bobbinOverlay = document.querySelector("#bobbin-overlay");
 const gameHud = document.querySelector("#game-hud");
+const gameOverScreen = document.querySelector("#game-over-screen");
+const gameOverMessage = document.querySelector("#game-over-message");
 const gameFrame = document.querySelector(".game-frame");
 const gameStatus = document.querySelector("#game-status");
+const hudLevelLabel = document.querySelector("#hud-level-label");
 const levelList = document.querySelector("#level-list");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
@@ -144,7 +147,86 @@ function updateBobbinPanel() {
   previewNodeB.classList.toggle("is-selected", state.selectedNode === "B");
   previewNodeA.classList.toggle("is-current", state.currentNode === "A");
   previewNodeB.classList.toggle("is-current", state.currentNode === "B");
-  windButton.disabled = state.completed;
+  const spoolStatus = bobbinSystem.getSpoolStatus();
+  windButton.disabled = state.completed || Boolean(spoolStatus && spoolStatus.overheated);
+}
+
+function updateSpoolMeters() {
+  const status = bobbinSystem.getSpoolStatus();
+  if (!status) {
+    return;
+  }
+
+  const energyPercent = status.energyCapacity > 0
+    ? (status.energy / status.energyCapacity) * 100
+    : 0;
+  document.querySelectorAll("[data-spool-display]").forEach((display) => {
+    display.classList.toggle("is-low", energyPercent <= 20);
+    display.classList.toggle("is-overheated", status.overheated);
+
+    const energyValue = display.querySelector("[data-energy-value]");
+    const energyTrack = display.querySelector("[data-energy-track]");
+    const energyFill = display.querySelector("[data-energy-fill]");
+    const temperatureValue = display.querySelector("[data-temperature-value]");
+    const temperatureTrack = display.querySelector("[data-temperature-track]");
+    const temperatureFill = display.querySelector("[data-temperature-fill]");
+    const warning = display.querySelector("[data-overheat-warning]");
+
+    energyValue.textContent = String(Math.round(energyPercent));
+    energyTrack.setAttribute("aria-valuemax", String(status.energyCapacity));
+    energyTrack.setAttribute("aria-valuenow", String(Math.round(status.energy)));
+    energyTrack.setAttribute(
+      "aria-valuetext",
+      `${Math.round(energyPercent)} percent`
+    );
+    energyFill.style.width = `${energyPercent}%`;
+
+    temperatureValue.textContent = String(Math.round(status.temperature));
+    temperatureTrack.setAttribute("aria-valuemax", String(status.maxTemperature));
+    temperatureTrack.setAttribute(
+      "aria-valuenow",
+      String(Math.round(status.temperature))
+    );
+    temperatureTrack.setAttribute(
+      "aria-valuetext",
+      `${Math.round(status.temperature)} degrees Celsius`
+    );
+    temperatureFill.style.width = `${Math.min(
+      (status.temperature / status.maxTemperature) * 100,
+      100
+    )}%`;
+    warning.hidden = !status.overheated;
+  });
+}
+
+function triggerGameOver() {
+  scene.mode = "gameover";
+  heldKeys.clear();
+  bobbinSystem.exit();
+  bobbinOverlay.hidden = true;
+  gameHud.hidden = true;
+  gameOverMessage.textContent =
+    `The ${scene.level.name} spool has run out of energy. Retry to start with a fresh spool.`;
+  gameOverScreen.hidden = false;
+  gameStatus.textContent = "Game over · Spool energy depleted.";
+}
+
+function handleWindResult(result) {
+  if (!result) {
+    return;
+  }
+  if (result.gameOver) {
+    triggerGameOver();
+    return;
+  }
+
+  updateSpoolMeters();
+  if (bobbinSystem.session) {
+    updateBobbinPanel();
+  }
+  if (result.complete) {
+    gameStatus.textContent = "Bobbin pattern complete!";
+  }
 }
 
 function render(timeSeconds) {
@@ -160,6 +242,20 @@ function render(timeSeconds) {
 }
 
 function update(deltaSeconds) {
+  const spoolUpdate = bobbinSystem.update(
+    deltaSeconds,
+    scene.mode === "bobbin" && heldKeys.has(" ")
+  );
+  if (spoolUpdate) {
+    updateSpoolMeters();
+    if (spoolUpdate.overheatChanged && bobbinSystem.session) {
+      updateBobbinPanel();
+    }
+    if (spoolUpdate.windResult) {
+      handleWindResult(spoolUpdate.windResult);
+    }
+  }
+
   if (scene.mode !== "playing") {
     return;
   }
@@ -173,6 +269,7 @@ function update(deltaSeconds) {
 function showScreen(screen) {
   bobbinSystem.exit();
   bobbinOverlay.hidden = true;
+  gameOverScreen.hidden = true;
   screens.forEach((item) => {
     item.hidden = item !== screen;
   });
@@ -184,8 +281,10 @@ function showScreen(screen) {
 }
 
 function launchLevel(level) {
-  bobbinSystem.exit();
+  bobbinSystem.startLevel(level);
   bobbinOverlay.hidden = true;
+  gameOverScreen.hidden = true;
+  heldKeys.clear();
   scene.level = level;
   scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = "playing";
@@ -193,8 +292,14 @@ function launchLevel(level) {
     item.hidden = true;
   });
   gameHud.hidden = false;
+  hudLevelLabel.textContent =
+    `LEVEL ${String(level.number).padStart(2, "0")} · ${level.name.toUpperCase()}`;
   gameFrame.classList.add("is-playing");
   gameStatus.textContent = `Level ${String(level.number).padStart(2, "0")} · ${level.name}`;
+  updateSpoolMeters();
+  if (bobbinSystem.getSpoolStatus().energy <= 0) {
+    triggerGameOver();
+  }
 }
 
 function returnToMenu() {
@@ -215,6 +320,7 @@ function enterBobbin() {
   bobbinOverlay.hidden = false;
   gameStatus.textContent = `Winding station · Level ${String(scene.level.number).padStart(2, "0")}`;
   updateBobbinPanel();
+  updateSpoolMeters();
 }
 
 function exitBobbin() {
@@ -234,13 +340,7 @@ function selectBobbinNode(node) {
 
 function windThread() {
   const result = bobbinSystem.wind();
-  if (!result) {
-    return;
-  }
-  updateBobbinPanel();
-  if (result.complete) {
-    gameStatus.textContent = "Bobbin pattern complete!";
-  }
+  handleWindResult(result);
 }
 
 function createAmbientSound() {
@@ -337,6 +437,10 @@ document.querySelector("#open-instructions").addEventListener("click", () => {
 });
 document.querySelector("#back-from-instructions").addEventListener("click", returnToMenu);
 document.querySelector("#return-to-menu").addEventListener("click", returnToMenu);
+document.querySelector("#retry-level").addEventListener("click", () => {
+  launchLevel(scene.level);
+});
+document.querySelector("#game-over-menu").addEventListener("click", returnToMenu);
 document.querySelector("#exit-bobbin").addEventListener("click", exitBobbin);
 nodeAButton.addEventListener("click", () => selectBobbinNode("A"));
 nodeBButton.addEventListener("click", () => selectBobbinNode("B"));
@@ -371,7 +475,8 @@ window.addEventListener("keydown", (event) => {
     }
     if (key === " " || key === "space" || key === "spacebar") {
       event.preventDefault();
-      if (!event.repeat) {
+      if (!event.repeat && !heldKeys.has(" ")) {
+        heldKeys.add(" ");
         windThread();
       }
     }
