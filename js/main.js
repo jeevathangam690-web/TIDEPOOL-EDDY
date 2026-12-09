@@ -50,6 +50,7 @@ const screens = [mainMenu, levelScreen, instructionsScreen];
 const heldKeys = new Set();
 const bobbinSystem = new window.Tidepool.BobbinSystem();
 const tideSystem = new window.Tidepool.TideSystem();
+const platformSystem = new window.Tidepool.PlatformSystem();
 const sound = {
   enabled: false,
   context: null,
@@ -68,6 +69,7 @@ const scene = {
 };
 
 tideSystem.reset(scene.level);
+platformSystem.reset(scene.level);
 
 function populateLevelList() {
   for (const level of window.Tidepool.levels) {
@@ -374,6 +376,7 @@ function update(deltaSeconds) {
     right: heldKeys.has("arrowright") || heldKeys.has("d")
   }, scene.level);
 
+  platformSystem.update(deltaSeconds, scene.player);
   const tideEvents = tideSystem.update(deltaSeconds, scene.player, bobbinSystem);
   tideEvents.forEach((event) => {
     if (event.type === "collision") {
@@ -421,6 +424,7 @@ function launchLevel(level) {
   gameOverScreen.hidden = true;
   heldKeys.clear();
   scene.level = level;
+  platformSystem.reset(level);
   scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = level.tutorial ? "tutorial" : "playing";
   if (level.tutorial) {

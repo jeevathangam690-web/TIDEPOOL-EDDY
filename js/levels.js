@@ -281,22 +281,73 @@ window.Tidepool.levels = [
       { id: "level-3-high-spool-east", x: 870, y: 374, energyAmount: 24 }
     ]
   }),
-  createLevel(4, "Moonlit Inlet", 415, ["A", "A", "B", "A", "B", "B"], {
-    energyCapacity: 110,
-    startingEnergy: 90,
+  createLevel(4, "Receding Tides", 720, ["B", "A", "B", "A", "B", "B", "A", "B", "A"], {
+    energyCapacity: 190,
+    startingEnergy: 180,
     energyPerWind: 9,
-    initialTemperature: 23,
+    initialTemperature: 26,
     maxTemperature: 100,
-    heatPerWind: 15,
-    heatPerSecond: 23,
+    heatPerWind: 16,
+    heatPerSecond: 26,
     coolPerSecond: 21,
-    overheatThreshold: 83,
-    recoveryTemperature: 45,
+    overheatThreshold: 82,
+    recoveryTemperature: 44,
     windInterval: 0.4
   }, {
-    currentSpeed: 92,
-    eddySpeed: 50,
+    currentSpeed: 128,
+    eddySpeed: 76,
     pickupEnergy: 24
+  }, {
+    theme: "receding-tides",
+    playerStart: { x: 90, y: 500 },
+    platforms: [
+      {
+        x: 180, y: 420, width: 96, height: 18, kind: "rock-platform",
+        disappearsAfter: 3.2, warningDuration: 1.1, respawnAfter: 4.2
+      },
+      {
+        x: 330, y: 335, width: 88, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.8, warningDuration: 1, respawnAfter: 4
+      },
+      {
+        x: 485, y: 412, width: 92, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.9, warningDuration: 1, respawnAfter: 4.2
+      },
+      {
+        x: 640, y: 322, width: 96, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.7, warningDuration: 1, respawnAfter: 3.8
+      },
+      {
+        x: 805, y: 397, width: 102, height: 18, kind: "rock-platform",
+        disappearsAfter: 3, warningDuration: 1, respawnAfter: 4
+      }
+    ],
+    obstacles: [
+      { x: 130, y: 472, width: 48, height: 28, kind: "rock" },
+      { x: 455, y: 474, width: 54, height: 26, kind: "rock" },
+      { x: 772, y: 470, width: 52, height: 30, kind: "rock" }
+    ],
+    objective: "WIND BOTH RECEDING-TIDE PATTERNS",
+    completionOnBobbin: true,
+    bobbinStations: [
+      {
+        id: "level-4-west-bobbin",
+        label: "Low-Tide Bobbin",
+        x: 245,
+        interactionRadius: 125,
+        targetPattern: ["B", "A", "B", "A", "B", "B", "A", "B", "A"]
+      },
+      {
+        id: "level-4-east-bobbin",
+        label: "Riptide Bobbin",
+        x: 740,
+        interactionRadius: 125,
+        targetPattern: ["A", "B", "A", "B", "A", "B", "B", "A", "B", "A"]
+      }
+    ],
+    spools: [
+      { id: "level-4-single-spool", x: 688, y: 298, energyAmount: 24 }
+    ]
   }),
   createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"], {
     energyCapacity: 150,
@@ -364,7 +415,16 @@ function drawShelf(context, shelf) {
   context.stroke();
 }
 
-function drawRockPlatform(context, platform, moonlit = false) {
+function drawRockPlatform(context, platform, moonlit = false, timeSeconds = 0) {
+  const warning = platform.disappearPhase === "warning";
+  const warningPulse = 0.45 + Math.sin(timeSeconds * 16) ** 2 * 0.55;
+  context.save();
+  if (warning) {
+    context.globalAlpha = 0.58 + warningPulse * 0.42;
+    context.shadowColor = "#ffe4a6";
+    context.shadowBlur = 12 * warningPulse;
+  }
+
   const rock = context.createLinearGradient(0, platform.y, 0, platform.y + platform.height);
   rock.addColorStop(0, moonlit ? "#9299c0" : "#c2b58b");
   rock.addColorStop(0.5, moonlit ? "#69749f" : "#a49772");
@@ -391,7 +451,6 @@ function drawRockPlatform(context, platform, moonlit = false) {
   context.closePath();
   context.fill();
   context.stroke();
-
   context.strokeStyle = moonlit
     ? "rgb(213 221 255 / 78%)"
     : "rgb(255 246 208 / 72%)";
@@ -405,6 +464,94 @@ function drawRockPlatform(context, platform, moonlit = false) {
     platform.y + 5
   );
   context.stroke();
+  if (warning) {
+    context.shadowBlur = 0;
+    context.globalAlpha = 0.45 + warningPulse * 0.55;
+    context.fillStyle = "#e9a953";
+    context.fillRect(
+      platform.x + 4,
+      platform.y + 3,
+      platform.width - 8,
+      platform.height - 6
+    );
+    context.strokeStyle = "#fff0bc";
+    context.lineWidth = 2;
+    context.setLineDash([5, 4]);
+    context.strokeRect(
+      platform.x + 2,
+      platform.y + 2,
+      platform.width - 4,
+      platform.height - 4
+    );
+    context.setLineDash([]);
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(platform.x + platform.width * 0.38, platform.y + 3);
+    context.lineTo(platform.x + platform.width * 0.46, platform.y + 8);
+    context.lineTo(platform.x + platform.width * 0.42, platform.y + 12);
+    context.moveTo(platform.x + platform.width * 0.46, platform.y + 8);
+    context.lineTo(platform.x + platform.width * 0.54, platform.y + 5);
+    context.stroke();
+    context.globalAlpha = 0.45 + warningPulse * 0.55;
+    context.textAlign = "center";
+    context.font = "800 11px Consolas, monospace";
+    context.shadowColor = "#ffc569";
+    context.shadowBlur = 10 * warningPulse;
+    const markerX = platform.x + platform.width / 2;
+    const markerY = platform.y - 7;
+    context.fillStyle = "#f3bd66";
+    context.beginPath();
+    context.moveTo(markerX, markerY - 9);
+    context.lineTo(markerX - 9, markerY + 7);
+    context.lineTo(markerX + 9, markerY + 7);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#fff0bc";
+    context.lineWidth = 1.2;
+    context.stroke();
+    context.fillStyle = "#59454c";
+    context.fillText("!", markerX, markerY + 4);
+  }
+  context.restore();
+}
+
+function drawVanishedPlatform(context, platform, timeSeconds) {
+  context.save();
+  context.globalAlpha = 0.12 + (Math.sin(timeSeconds * 2 + platform.x) + 1) * 0.04;
+  context.strokeStyle = "#ffe7b0";
+  context.lineWidth = 2;
+  context.setLineDash([6, 7]);
+  context.strokeRect(
+    platform.x + 3,
+    platform.y + 5,
+    platform.width - 6,
+    platform.height - 7
+  );
+  context.setLineDash([]);
+  context.restore();
+}
+
+function drawRetreatingWater(context, level, timeSeconds) {
+  context.save();
+  context.lineCap = "round";
+  for (let band = 0; band < 5; band += 1) {
+    const baseY = level.height * 0.79 + band * 12;
+    context.beginPath();
+    for (let x = 0; x <= level.width; x += 24) {
+      const y = baseY
+        + Math.sin(x * 0.017 + timeSeconds * 0.28 + band) * 3;
+      if (x === 0) {
+        context.moveTo(x, y);
+      } else {
+        context.lineTo(x, y);
+      }
+    }
+    context.strokeStyle = `rgb(207 220 213 / ${0.1 - band * 0.012})`;
+    context.lineWidth = band === 0 ? 2 : 1;
+    context.stroke();
+  }
+  context.restore();
 }
 
 function drawSun(context, x, y, radius) {
@@ -622,13 +769,16 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   const shelteredCove = level.theme === "sheltered-cove";
   const eddyCrossing = level.theme === "eddy-crossing";
   const moonlitPools = level.theme === "moonlit-pools";
+  const recedingTides = level.theme === "receding-tides";
   const horizonY = shelteredCove
     ? 138
     : eddyCrossing
       ? 132
       : moonlitPools
         ? 128
-        : 0;
+        : recedingTides
+          ? 124
+          : 0;
   const sand = context.createLinearGradient(0, level.height * 0.68, 0, level.height);
   sand.addColorStop(
     0,
@@ -638,7 +788,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#d5c6a4"
         : moonlitPools
           ? "#545d83"
-          : "#e5d3a5"
+          : recedingTides
+            ? "#d4c29f"
+            : "#e5d3a5"
   );
   sand.addColorStop(
     1,
@@ -648,7 +800,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#a99d83"
         : moonlitPools
           ? "#303a64"
-          : "#c4ae79"
+          : recedingTides
+            ? "#938b7b"
+            : "#c4ae79"
   );
   context.fillStyle = sand;
   context.fillRect(0, 0, level.width, level.height);
@@ -685,6 +839,15 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     drawStars(context, horizonY, timeSeconds);
     drawDistantIslets(context, horizonY, true);
     drawMoon(context, level.width * 0.79, 49, 19);
+  } else if (recedingTides) {
+    const sky = context.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, "#50647a");
+    sky.addColorStop(0.58, "#a17f83");
+    sky.addColorStop(1, "#e4b98e");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, level.width, horizonY);
+    drawDistantIslets(context, horizonY);
+    drawSun(context, level.width * 0.76, 63, 18);
   }
 
   const ocean = context.createLinearGradient(
@@ -701,7 +864,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#285e80"
         : moonlitPools
           ? "#1d2852"
-          : "#126080"
+          : recedingTides
+            ? "#22516b"
+            : "#126080"
   );
   ocean.addColorStop(
     0.48,
@@ -711,7 +876,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#247d91"
         : moonlitPools
           ? "#293d70"
-          : "#16849a"
+          : recedingTides
+            ? "#3d7e88"
+            : "#16849a"
   );
   ocean.addColorStop(
     1,
@@ -721,7 +888,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#55a99c"
         : moonlitPools
           ? "#3d5c82"
-          : "#42b7a8"
+          : recedingTides
+            ? "#83a092"
+            : "#42b7a8"
   );
   context.fillStyle = ocean;
   context.beginPath();
@@ -740,14 +909,26 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
 
   const light = context.createRadialGradient(
     level.width * (
-      shelteredCove ? 0.6 : eddyCrossing ? 0.72 : moonlitPools ? 0.79 : 0.38
+      shelteredCove
+        ? 0.6
+        : eddyCrossing
+          ? 0.72
+          : moonlitPools || recedingTides
+            ? 0.79
+            : 0.38
     ),
     level.height * (
       shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools ? 0.48 : 0.42
     ),
     12,
     level.width * (
-      shelteredCove ? 0.6 : eddyCrossing ? 0.72 : moonlitPools ? 0.79 : 0.38
+      shelteredCove
+        ? 0.6
+        : eddyCrossing
+          ? 0.72
+          : moonlitPools || recedingTides
+            ? 0.79
+            : 0.38
     ),
     level.height * (
       shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools ? 0.48 : 0.42
@@ -762,11 +943,17 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "rgb(171 216 234 / 19%)"
         : moonlitPools
           ? "rgb(168 174 255 / 27%)"
-          : "rgb(146 235 207 / 17%)"
+          : recedingTides
+            ? "rgb(250 210 166 / 19%)"
+            : "rgb(146 235 207 / 17%)"
   );
   light.addColorStop(
     1,
-    moonlitPools ? "rgb(168 174 255 / 0%)" : "rgb(146 235 207 / 0%)"
+    moonlitPools
+      ? "rgb(168 174 255 / 0%)"
+      : recedingTides
+        ? "rgb(250 210 166 / 0%)"
+        : "rgb(146 235 207 / 0%)"
   );
   context.fillStyle = light;
   context.fillRect(
@@ -779,7 +966,15 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   context.lineCap = "round";
   for (let row = 0; row < 6; row += 1) {
     const baseY = horizonY
-      + (shelteredCove ? 36 : eddyCrossing ? 42 : moonlitPools ? 35 : 58)
+      + (shelteredCove
+        ? 36
+        : eddyCrossing
+          ? 42
+          : moonlitPools
+            ? 35
+            : recedingTides
+              ? 44
+              : 58)
       + row * (shelteredCove ? 43 : eddyCrossing ? 47 : moonlitPools ? 46 : 48);
     context.beginPath();
     for (let x = 0; x <= level.width; x += 16) {
@@ -794,7 +989,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     }
     context.strokeStyle = moonlitPools
       ? `rgb(202 209 255 / ${0.1 + row * 0.01})`
-      : `rgb(220 250 235 / ${0.08 + row * 0.008})`;
+      : recedingTides
+        ? `rgb(220 240 235 / ${0.1 + row * 0.008})`
+        : `rgb(220 250 235 / ${0.08 + row * 0.008})`;
     context.lineWidth = row % 2 === 0 ? 1.5 : 1;
     context.stroke();
   }
@@ -802,25 +999,35 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   traceShoreline(context, level, timeSeconds, 8);
   context.strokeStyle = moonlitPools
     ? "rgb(192 201 255 / 36%)"
-    : "rgb(250 248 220 / 27%)";
+    : recedingTides
+      ? "rgb(231 237 225 / 32%)"
+      : "rgb(250 248 220 / 27%)";
   context.lineWidth = 14;
   context.stroke();
   traceShoreline(context, level, timeSeconds);
   context.strokeStyle = moonlitPools
     ? "rgb(224 227 255 / 86%)"
-    : "rgb(255 255 232 / 82%)";
+    : recedingTides
+      ? "rgb(244 244 222 / 86%)"
+      : "rgb(255 255 232 / 82%)";
   context.lineWidth = 3;
   context.stroke();
 
   context.fillStyle = moonlitPools
     ? "rgb(213 220 255 / 32%)"
-    : "rgb(255 250 223 / 27%)";
+    : recedingTides
+      ? "rgb(230 239 223 / 30%)"
+      : "rgb(255 250 223 / 27%)";
   for (let index = 0; index < 18; index += 1) {
     const x = (index * 173 + 61) % level.width;
     const y = shorelineY(x, timeSeconds, level.height) + 35 + (index % 4) * 24;
     context.beginPath();
     context.ellipse(x, y, 2 + index % 3, 1 + index % 2, 0, 0, Math.PI * 2);
     context.fill();
+  }
+
+  if (recedingTides) {
+    drawRetreatingWater(context, level, timeSeconds);
   }
 
   if (shelteredCove) {
@@ -854,10 +1061,14 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   }
 
   level.platforms.forEach((platform) => {
+    if (platform.active === false) {
+      drawVanishedPlatform(context, platform, timeSeconds);
+      return;
+    }
     if (platform.kind === "shelf") {
       drawShelf(context, platform);
     } else if (platform.kind === "rock-platform") {
-      drawRockPlatform(context, platform, moonlitPools);
+      drawRockPlatform(context, platform, moonlitPools, timeSeconds);
     }
   });
   level.obstacles.forEach((obstacle) => drawRock(context, obstacle, moonlitPools));
@@ -869,7 +1080,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
       ? "#f8e6d3"
       : moonlitPools
         ? "#e3e5ff"
-        : "rgb(239 255 239 / 90%)";
+        : recedingTides
+          ? "#fff0d4"
+          : "rgb(239 255 239 / 90%)";
   context.font = "600 17px 'Segoe UI', sans-serif";
   context.fillText(
     shelteredCove
@@ -878,7 +1091,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "Eddy Crossing"
         : moonlitPools
           ? "Moonlit Pools"
-          : "A new tide is gathering",
+          : recedingTides
+            ? "Receding Tides"
+            : "A new tide is gathering",
     level.width / 2,
     level.height * 0.64
   );
@@ -889,7 +1104,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
       ? "rgb(247 223 205 / 78%)"
       : moonlitPools
         ? "rgb(207 215 255 / 82%)"
-        : "rgb(227 248 233 / 72%)";
+        : recedingTides
+          ? "rgb(250 232 202 / 82%)"
+          : "rgb(227 248 233 / 72%)";
   context.font = "12px Consolas, monospace";
   context.fillText(
     shelteredCove
@@ -898,7 +1115,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "THREAD BETWEEN THE EDDIES"
         : moonlitPools
           ? "FOLLOW THE SILVER TIDE"
-          : "YOUR TIDEPOOL AWAITS",
+          : recedingTides
+            ? "THE SHALLOWS ARE FALLING AWAY"
+            : "YOUR TIDEPOOL AWAITS",
     level.width / 2,
     level.height * 0.64 + 24
   );
