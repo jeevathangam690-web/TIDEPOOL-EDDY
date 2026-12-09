@@ -46,29 +46,10 @@ function update(deltaSeconds) {
     return;
   }
 
-  let horizontal = 0;
-  let vertical = 0;
-
-  if (heldKeys.has("arrowleft") || heldKeys.has("a")) horizontal -= 1;
-  if (heldKeys.has("arrowright") || heldKeys.has("d")) horizontal += 1;
-  if (heldKeys.has("arrowup") || heldKeys.has("w")) vertical -= 1;
-  if (heldKeys.has("arrowdown") || heldKeys.has("s")) vertical += 1;
-
-  if (horizontal === 0 && vertical === 0) {
-    return;
-  }
-
-  const magnitude = Math.hypot(horizontal, vertical);
-  const distance = 190 * deltaSeconds / magnitude;
-  const radius = scene.player.radius;
-  scene.player.x = Math.max(
-    radius,
-    Math.min(scene.level.width - radius, scene.player.x + horizontal * distance)
-  );
-  scene.player.y = Math.max(
-    radius,
-    Math.min(scene.level.height - radius, scene.player.y + vertical * distance)
-  );
+  scene.player.update(deltaSeconds, {
+    left: heldKeys.has("arrowleft") || heldKeys.has("a"),
+    right: heldKeys.has("arrowright") || heldKeys.has("d")
+  }, scene.level);
 }
 
 function showScreen(screen) {
@@ -79,12 +60,12 @@ function showScreen(screen) {
   gameFrame.classList.remove("is-playing");
   scene.mode = "menu";
   heldKeys.clear();
+  scene.player.stop();
 }
 
 function launchLevel(level) {
   scene.level = level;
-  scene.player.x = level.playerStart.x;
-  scene.player.y = level.playerStart.y;
+  scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = "playing";
   screens.forEach((item) => {
     item.hidden = true;
@@ -208,11 +189,17 @@ window.addEventListener("keydown", (event) => {
     return;
   }
 
-  if (
-    ["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(key)
-  ) {
+  if (["arrowleft", "arrowright", "a", "d"].includes(key)) {
     event.preventDefault();
     heldKeys.add(key);
+    return;
+  }
+
+  if (key === " " || key === "space" || key === "spacebar") {
+    event.preventDefault();
+    if (!event.repeat) {
+      scene.player.jump();
+    }
   }
 });
 window.addEventListener("keyup", (event) => {

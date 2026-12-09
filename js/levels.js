@@ -5,9 +5,10 @@ window.Tidepool.startingLevel = {
   name: "First Light",
   width: 960,
   height: 540,
+  groundY: 500,
   playerStart: {
     x: 480,
-    y: 246
+    y: 500
   }
 };
 window.Tidepool.levels = [window.Tidepool.startingLevel];
