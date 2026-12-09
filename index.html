@@ -12,11 +12,6 @@
   </head>
   <body>
     <main class="game-shell">
-      <header class="game-header">
-        <p class="eyebrow">A quiet little world</p>
-        <h1>TIDEPOOL<span>-</span>EDDY</h1>
-      </header>
-
       <section class="game-frame" aria-label="Game area">
         <canvas
           id="game-canvas"
@@ -26,11 +21,109 @@
         >
           Your browser does not support the HTML5 Canvas.
         </canvas>
+
+        <div class="scene-vignette" aria-hidden="true"></div>
+
+        <section class="screen menu-screen" id="main-menu" aria-label="Main menu">
+          <div class="menu-layout">
+            <div class="menu-copy">
+              <p class="eyebrow">A little coastal adventure</p>
+              <h1 class="game-title">TIDEPOOL<span>-</span>EDDY</h1>
+              <p class="menu-description">
+                Follow the changing tide. Find a little wonder in the shallows.
+              </p>
+            </div>
+
+            <nav class="menu-actions" aria-label="Main menu">
+              <button class="menu-button menu-button-primary" id="start-game" type="button">
+                <span class="button-mark" aria-hidden="true">→</span>
+                <span>Start Game</span>
+              </button>
+              <button class="menu-button" id="open-levels" type="button">
+                <span class="button-mark" aria-hidden="true">◇</span>
+                <span>Level Selection</span>
+              </button>
+              <button class="menu-button" id="open-instructions" type="button">
+                <span class="button-mark" aria-hidden="true">i</span>
+                <span>Instructions</span>
+              </button>
+              <button
+                class="menu-button menu-button-sound"
+                id="sound-toggle"
+                type="button"
+                aria-pressed="false"
+              >
+                <span class="button-mark" aria-hidden="true">♫</span>
+                <span id="sound-label">Sound: Off</span>
+              </button>
+            </nav>
+          </div>
+          <p class="menu-caption">TAKE IT SLOW · THE WATER IS WARM</p>
+        </section>
+
+        <section class="screen sub-screen" id="level-screen" aria-labelledby="level-title" hidden>
+          <div class="sub-screen-card">
+            <p class="eyebrow">Choose your shoreline</p>
+            <h2 id="level-title">Level Selection</h2>
+            <p class="sub-screen-description">A quiet place to begin.</p>
+            <button class="level-card" id="play-level-one" type="button">
+              <span class="level-number">01</span>
+              <span class="level-card-copy">
+                <strong>First Light</strong>
+                <span>The tidepool</span>
+              </span>
+              <span class="level-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="back-button" id="back-from-levels" type="button">
+              <span aria-hidden="true">←</span> Back to menu
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="screen sub-screen"
+          id="instructions-screen"
+          aria-labelledby="instructions-title"
+          hidden
+        >
+          <div class="sub-screen-card instructions-card">
+            <p class="eyebrow">A moment before you wander</p>
+            <h2 id="instructions-title">The shore is yours.</h2>
+            <p class="sub-screen-description">
+              Drift through the shallows and take in the little details.
+            </p>
+            <div class="control-guide">
+              <div class="control-keys" aria-label="W A S D or arrow keys">
+                <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+                <span>or</span>
+                <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>
+              </div>
+              <p>Move through the tidepool</p>
+              <div class="control-keys">
+                <kbd>ESC</kbd>
+              </div>
+              <p>Return to the main menu</p>
+            </div>
+            <button class="back-button" id="back-from-instructions" type="button">
+              <span aria-hidden="true">←</span> Back to menu
+            </button>
+          </div>
+        </section>
+
+        <section class="game-hud" id="game-hud" aria-label="Level controls" hidden>
+          <div class="hud-top">
+            <p class="hud-level"><span class="status-dot"></span> LEVEL 01 <span>·</span> FIRST LIGHT</p>
+            <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
+          </div>
+          <p class="hud-hint">WASD / ARROWS TO WANDER <span>·</span> ESC TO PAUSE</p>
+        </section>
       </section>
 
       <footer class="game-footer">
         <span class="status-dot" aria-hidden="true"></span>
-        <p>Canvas ready <span aria-hidden="true">·</span> Tidepool initialized</p>
+        <p id="game-status" aria-live="polite">
+          A small world, ready when you are <span aria-hidden="true">·</span> 01 / 01
+        </p>
       </footer>
     </main>
   </body>

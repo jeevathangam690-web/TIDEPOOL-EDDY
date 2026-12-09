@@ -1,6 +1,8 @@
 window.Tidepool = window.Tidepool || {};
 
 window.Tidepool.startingLevel = {
+  number: 1,
+  name: "First Light",
   width: 960,
   height: 540,
   playerStart: {
@@ -8,6 +10,7 @@ window.Tidepool.startingLevel = {
     y: 246
   }
 };
+window.Tidepool.levels = [window.Tidepool.startingLevel];
 
 function shorelineY(x, timeSeconds, height) {
   const progress = x / 960;
