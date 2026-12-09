@@ -267,7 +267,7 @@ window.Tidepool.BobbinSystem = class BobbinSystem {
     if (spoolResult.gameOver) {
       return { ...spoolResult, state };
     }
-    if (spoolResult.overheated || spoolResult.rateLimited) {
+    if ((spoolResult.overheated && !spoolResult.accepted) || spoolResult.rateLimited) {
       state.feedback = spoolResult.overheated
         ? "Spool overheated! Let it cool before winding again."
         : "Give the spool a moment before winding again.";

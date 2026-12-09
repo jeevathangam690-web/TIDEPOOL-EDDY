@@ -60,7 +60,7 @@ function resolveHorizontalCollisions(body, colliders, previousX) {
   }
 }
 
-function resolveVerticalCollisions(body, colliders, previousY) {
+function resolveVerticalCollisions(body, colliders, previousY, oneWayPlatforms = []) {
   const previousTop = previousY - body.height;
   const previousBottom = previousY;
   let bounds = getBodyBounds(body);
@@ -75,7 +75,8 @@ function resolveVerticalCollisions(body, colliders, previousY) {
     const crossedTop = body.velocityY >= 0
       && previousBottom <= collider.y
       && bounds.bottom >= collider.y;
-    const crossedBottom = body.velocityY < 0
+    const crossedBottom = !oneWayPlatforms.includes(collider)
+      && body.velocityY < 0
       && previousTop >= collider.y + collider.height
       && bounds.top <= collider.y + collider.height;
 
@@ -121,6 +122,9 @@ function constrainToWorld(body, bounds) {
 
 function moveAndCollide(body, deltaSeconds, level) {
   const colliders = level.colliders;
+  const horizontalColliders = Array.isArray(level.obstacles)
+    ? level.obstacles
+    : colliders;
   const wasGrounded = body.grounded;
   const previousX = body.x;
   const previousY = body.y;
@@ -132,11 +136,11 @@ function moveAndCollide(body, deltaSeconds, level) {
   }
 
   body.x += body.velocityX * deltaSeconds;
-  resolveHorizontalCollisions(body, colliders, previousX);
+  resolveHorizontalCollisions(body, horizontalColliders, previousX);
   constrainToWorld(body, level.bounds);
 
   body.y += body.velocityY * deltaSeconds;
-  resolveVerticalCollisions(body, colliders, previousY);
+  resolveVerticalCollisions(body, colliders, previousY, level.platforms);
   constrainToWorld(body, level.bounds);
 }
 

@@ -954,6 +954,7 @@ function resizeCanvas() {
 }
 
 let previousFrameTime = 0;
+let frameScheduled = false;
 
 function gameLoop(timestamp) {
   const deltaSeconds = previousFrameTime
@@ -966,7 +967,19 @@ function gameLoop(timestamp) {
 
   update(deltaSeconds);
   render(scene.elapsedSeconds);
-  window.requestAnimationFrame(gameLoop);
+  scheduleGameLoop();
+}
+
+function scheduleGameLoop() {
+  if (frameScheduled) {
+    return;
+  }
+
+  frameScheduled = true;
+  window.requestAnimationFrame((timestamp) => {
+    frameScheduled = false;
+    gameLoop(timestamp);
+  });
 }
 
 loadAudioPreferences();
@@ -1126,4 +1139,4 @@ window.addEventListener("blur", () => {
 });
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
-window.requestAnimationFrame(gameLoop);
+scheduleGameLoop();
