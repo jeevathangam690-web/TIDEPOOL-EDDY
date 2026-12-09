@@ -85,6 +85,25 @@ function createLevel(
     { x: 100, y: 472, width: 60, height: 28, kind: "rock" },
     { x: 802, y: 458, width: 66, height: 42, kind: "rock" }
   ];
+  const bobbinStations = presentation.bobbinStations
+    ? presentation.bobbinStations.map((station, index) => ({
+      id: station.id || `level-${number}-bobbin-${index + 1}`,
+      label: station.label || `Tidepool Bobbin ${index + 1}`,
+      x: station.x,
+      y: station.y === undefined ? groundY : station.y,
+      interactionRadius: station.interactionRadius || 115,
+      targetPattern: station.targetPattern
+    }))
+    : [
+      {
+        id: `level-${number}-bobbin`,
+        label: presentation.stationLabel || "Tidepool Bobbin",
+        x: stationX,
+        y: groundY,
+        interactionRadius: 115,
+        targetPattern
+      }
+    ];
 
   return {
     number,
@@ -104,16 +123,7 @@ function createLevel(
     platforms,
     obstacles,
     colliders: [...platforms, ...obstacles],
-    bobbinStations: [
-      {
-        id: `level-${number}-bobbin`,
-        label: presentation.stationLabel || "Tidepool Bobbin",
-        x: stationX,
-        y: groundY,
-        interactionRadius: 115,
-        targetPattern
-      }
-    ]
+    bobbinStations
   };
 }
 
@@ -157,22 +167,55 @@ window.Tidepool.levels = [
       ]
     }
   }),
-  createLevel(2, "Shellsong Cove", 395, ["A", "B", "A", "A", "B"], {
-    energyCapacity: 115,
-    startingEnergy: 115,
-    energyPerWind: 8,
-    initialTemperature: 22,
+  createLevel(2, "Eddy Crossing", 720, ["B", "A", "B", "A", "B"], {
+    energyCapacity: 140,
+    startingEnergy: 125,
+    energyPerWind: 9,
+    initialTemperature: 24,
     maxTemperature: 100,
-    heatPerWind: 13,
-    heatPerSecond: 20,
-    coolPerSecond: 19,
-    overheatThreshold: 84,
-    recoveryTemperature: 44,
+    heatPerWind: 14,
+    heatPerSecond: 21,
+    coolPerSecond: 20,
+    overheatThreshold: 86,
+    recoveryTemperature: 46,
     windInterval: 0.38
   }, {
-    currentSpeed: 72,
-    eddySpeed: 39,
-    pickupEnergy: 20
+    currentSpeed: 84,
+    eddySpeed: 46,
+    pickupEnergy: 25
+  }, {
+    theme: "eddy-crossing",
+    playerStart: { x: 105, y: 500 },
+    platforms: [
+      { x: 220, y: 433, width: 105, height: 18, kind: "rock-platform" },
+      { x: 365, y: 359, width: 100, height: 18, kind: "rock-platform" },
+      { x: 525, y: 419, width: 105, height: 18, kind: "rock-platform" },
+      { x: 690, y: 344, width: 100, height: 18, kind: "rock-platform" },
+      { x: 835, y: 412, width: 86, height: 18, kind: "rock-platform" }
+    ],
+    obstacles: [
+      { x: 160, y: 473, width: 44, height: 27, kind: "rock" },
+      { x: 476, y: 475, width: 52, height: 25, kind: "rock" },
+      { x: 800, y: 472, width: 48, height: 28, kind: "rock" }
+    ],
+    objective: "WIND BOTH EDDY PATTERNS",
+    completionOnBobbin: true,
+    bobbinStations: [
+      {
+        id: "level-2-west-bobbin",
+        label: "Outer Eddy Bobbin",
+        x: 305,
+        interactionRadius: 125,
+        targetPattern: ["B", "A", "B", "B", "A"]
+      },
+      {
+        id: "level-2-east-bobbin",
+        label: "Crossing Bobbin",
+        x: 740,
+        interactionRadius: 125,
+        targetPattern: ["A", "B", "A", "B", "A", "A"]
+      }
+    ]
   }),
   createLevel(3, "Kelp Garden", 565, ["B", "B", "A", "B", "A", "A"], {
     energyCapacity: 130,
@@ -394,12 +437,45 @@ function drawRock(context, rock) {
   context.fill();
 }
 
+function drawDistantIslets(context, horizonY) {
+  context.fillStyle = "rgb(49 72 91 / 88%)";
+  context.beginPath();
+  context.moveTo(0, horizonY);
+  context.lineTo(0, horizonY - 15);
+  context.quadraticCurveTo(35, horizonY - 38, 76, horizonY - 13);
+  context.quadraticCurveTo(115, horizonY - 3, 151, horizonY - 24);
+  context.quadraticCurveTo(194, horizonY - 47, 237, horizonY - 8);
+  context.lineTo(325, horizonY);
+  context.lineTo(0, horizonY);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "rgb(58 82 96 / 78%)";
+  context.beginPath();
+  context.moveTo(641, horizonY);
+  context.lineTo(681, horizonY - 12);
+  context.quadraticCurveTo(719, horizonY - 43, 762, horizonY - 15);
+  context.lineTo(808, horizonY - 4);
+  context.quadraticCurveTo(861, horizonY - 35, 907, horizonY - 18);
+  context.lineTo(960, horizonY - 8);
+  context.lineTo(960, horizonY);
+  context.closePath();
+  context.fill();
+}
+
 window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) {
   const shelteredCove = level.theme === "sheltered-cove";
-  const horizonY = shelteredCove ? 138 : 0;
+  const eddyCrossing = level.theme === "eddy-crossing";
+  const horizonY = shelteredCove ? 138 : eddyCrossing ? 132 : 0;
   const sand = context.createLinearGradient(0, level.height * 0.68, 0, level.height);
-  sand.addColorStop(0, shelteredCove ? "#f2dca6" : "#e5d3a5");
-  sand.addColorStop(1, shelteredCove ? "#d4bd86" : "#c4ae79");
+  sand.addColorStop(
+    0,
+    shelteredCove ? "#f2dca6" : eddyCrossing ? "#d5c6a4" : "#e5d3a5"
+  );
+  sand.addColorStop(
+    1,
+    shelteredCove ? "#d4bd86" : eddyCrossing ? "#a99d83" : "#c4ae79"
+  );
   context.fillStyle = sand;
   context.fillRect(0, 0, level.width, level.height);
 
@@ -416,6 +492,15 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     context.ellipse(278, 65, 24, 10, 0, 0, Math.PI * 2);
     context.ellipse(297, 69, 31, 7, 0, 0, Math.PI * 2);
     context.fill();
+  } else if (eddyCrossing) {
+    const sky = context.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, "#526d88");
+    sky.addColorStop(0.65, "#b47f83");
+    sky.addColorStop(1, "#f1bd86");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, level.width, horizonY);
+    drawDistantIslets(context, horizonY);
+    drawSun(context, level.width * 0.2, horizonY - 4, 17);
   }
 
   const ocean = context.createLinearGradient(
@@ -424,9 +509,18 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     0,
     level.height * 0.78
   );
-  ocean.addColorStop(0, shelteredCove ? "#36a0b0" : "#126080");
-  ocean.addColorStop(0.48, shelteredCove ? "#35b3a9" : "#16849a");
-  ocean.addColorStop(1, shelteredCove ? "#67c8ab" : "#42b7a8");
+  ocean.addColorStop(
+    0,
+    shelteredCove ? "#36a0b0" : eddyCrossing ? "#285e80" : "#126080"
+  );
+  ocean.addColorStop(
+    0.48,
+    shelteredCove ? "#35b3a9" : eddyCrossing ? "#247d91" : "#16849a"
+  );
+  ocean.addColorStop(
+    1,
+    shelteredCove ? "#67c8ab" : eddyCrossing ? "#55a99c" : "#42b7a8"
+  );
   context.fillStyle = ocean;
   context.beginPath();
   context.moveTo(0, horizonY);
@@ -439,16 +533,20 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   context.fill();
 
   const light = context.createRadialGradient(
-    level.width * (shelteredCove ? 0.6 : 0.38),
-    level.height * (shelteredCove ? 0.48 : 0.42),
+    level.width * (shelteredCove ? 0.6 : eddyCrossing ? 0.72 : 0.38),
+    level.height * (shelteredCove ? 0.48 : eddyCrossing ? 0.5 : 0.42),
     12,
-    level.width * (shelteredCove ? 0.6 : 0.38),
-    level.height * (shelteredCove ? 0.48 : 0.42),
+    level.width * (shelteredCove ? 0.6 : eddyCrossing ? 0.72 : 0.38),
+    level.height * (shelteredCove ? 0.48 : eddyCrossing ? 0.5 : 0.42),
     level.width * 0.58
   );
   light.addColorStop(
     0,
-    shelteredCove ? "rgb(255 243 186 / 21%)" : "rgb(146 235 207 / 17%)"
+    shelteredCove
+      ? "rgb(255 243 186 / 21%)"
+      : eddyCrossing
+        ? "rgb(171 216 234 / 19%)"
+        : "rgb(146 235 207 / 17%)"
   );
   light.addColorStop(1, "rgb(146 235 207 / 0%)");
   context.fillStyle = light;
@@ -461,8 +559,8 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
 
   context.lineCap = "round";
   for (let row = 0; row < 6; row += 1) {
-    const baseY = horizonY + (shelteredCove ? 36 : 58)
-      + row * (shelteredCove ? 43 : 48);
+    const baseY = horizonY + (shelteredCove ? 36 : eddyCrossing ? 42 : 58)
+      + row * (shelteredCove ? 43 : eddyCrossing ? 47 : 48);
     context.beginPath();
     for (let x = 0; x <= level.width; x += 16) {
       const y = baseY
@@ -535,18 +633,30 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   level.obstacles.forEach((obstacle) => drawRock(context, obstacle));
 
   context.textAlign = "center";
-  context.fillStyle = shelteredCove ? "#fff9e2" : "rgb(239 255 239 / 90%)";
+  context.fillStyle = shelteredCove
+    ? "#fff9e2"
+    : eddyCrossing
+      ? "#f8e6d3"
+      : "rgb(239 255 239 / 90%)";
   context.font = "600 17px 'Segoe UI', sans-serif";
   context.fillText(
-    shelteredCove ? "Sheltered Cove" : "A new tide is gathering",
+    shelteredCove ? "Sheltered Cove" : eddyCrossing ? "Eddy Crossing" : "A new tide is gathering",
     level.width / 2,
     level.height * 0.64
   );
 
-  context.fillStyle = shelteredCove ? "rgb(255 249 226 / 82%)" : "rgb(227 248 233 / 72%)";
+  context.fillStyle = shelteredCove
+    ? "rgb(255 249 226 / 82%)"
+    : eddyCrossing
+      ? "rgb(247 223 205 / 78%)"
+      : "rgb(227 248 233 / 72%)";
   context.font = "12px Consolas, monospace";
   context.fillText(
-    shelteredCove ? "YOUR FIRST BOBBIN AWAITS" : "YOUR TIDEPOOL AWAITS",
+    shelteredCove
+      ? "YOUR FIRST BOBBIN AWAITS"
+      : eddyCrossing
+        ? "THREAD BETWEEN THE EDDIES"
+        : "YOUR TIDEPOOL AWAITS",
     level.width / 2,
     level.height * 0.64 + 24
   );

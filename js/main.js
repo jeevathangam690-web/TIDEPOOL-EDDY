@@ -32,6 +32,7 @@ const levelList = document.querySelector("#level-list");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
 const bobbinLevelLabel = document.querySelector("#bobbin-level-label");
+const bobbinTitle = document.querySelector("#bobbin-title");
 const targetPattern = document.querySelector("#target-pattern");
 const threadLines = document.querySelector("#thread-lines");
 const progressCount = document.querySelector("#progress-count");
@@ -76,6 +77,11 @@ function populateLevelList() {
     const name = document.createElement("strong");
     const detail = document.createElement("span");
     const arrow = document.createElement("span");
+    const stationCount = level.bobbinStations.length;
+    const totalSteps = level.bobbinStations.reduce(
+      (count, station) => count + station.targetPattern.length,
+      0
+    );
 
     button.className = "level-card";
     button.type = "button";
@@ -85,8 +91,10 @@ function populateLevelList() {
     copy.className = "level-card-copy";
     name.textContent = level.name;
     detail.textContent = level.tutorial
-      ? `Beginner tutorial · ${level.bobbinStations[0].targetPattern.length} steps`
-      : `Thread pattern · ${level.bobbinStations[0].targetPattern.length} steps`;
+      ? `Beginner tutorial · ${totalSteps} steps`
+      : stationCount > 1
+        ? `${stationCount} bobbins · ${totalSteps} thread steps`
+        : `Thread pattern · ${totalSteps} steps`;
     arrow.className = "level-arrow";
     arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "→";
@@ -128,6 +136,7 @@ function updateBobbinPanel() {
   const { level, station, state } = session;
   const patternLength = station.targetPattern.length;
   bobbinLevelLabel.textContent = `LEVEL ${String(level.number).padStart(2, "0")} · ${level.name.toUpperCase()}`;
+  bobbinTitle.textContent = station.label;
   targetPattern.replaceChildren();
   station.targetPattern.forEach((node, index) => {
     const step = document.createElement("span");
@@ -213,6 +222,25 @@ function updateSpoolMeters() {
   });
 }
 
+function updateLevelObjective() {
+  const stations = scene.level.bobbinStations;
+  if (scene.level.completionOnBobbin && stations.length > 1) {
+    const completedCount = stations.filter(
+      (station) => station.progressState && station.progressState.completed
+    ).length;
+    levelObjective.textContent =
+      `${scene.level.objective} · ${completedCount}/${stations.length}`;
+    return;
+  }
+  levelObjective.textContent = scene.level.objective;
+}
+
+function areAllBobbinStationsComplete(level) {
+  return level.bobbinStations.every(
+    (station) => station.progressState && station.progressState.completed
+  );
+}
+
 function triggerGameOver() {
   clearWorldFeedback();
   scene.mode = "gameover";
@@ -241,9 +269,13 @@ function handleWindResult(result) {
   if (bobbinSystem.session) {
     updateBobbinPanel();
   }
-  if (result.complete) {
+  if (result.complete && result.correct) {
+    updateLevelObjective();
     gameStatus.textContent = "Bobbin pattern complete!";
-    if (scene.level.completionOnBobbin) {
+    if (
+      scene.level.completionOnBobbin
+      && areAllBobbinStationsComplete(scene.level)
+    ) {
       showLevelComplete();
     }
   }
@@ -279,8 +311,9 @@ function showLevelComplete() {
   gameHud.hidden = true;
   levelCompleteTitle.textContent =
     `Level ${scene.level.number} Completed`;
-  levelCompleteMessage.textContent =
-    `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`;
+  levelCompleteMessage.textContent = scene.level.bobbinStations.length > 1
+    ? `You completed all ${scene.level.bobbinStations.length} bobbin patterns in ${scene.level.name}. The crossing is yours to explore.`
+    : `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`;
   levelCompleteScreen.hidden = false;
   gameStatus.textContent = levelCompleteTitle.textContent;
 }
@@ -399,7 +432,7 @@ function launchLevel(level) {
   gameHud.hidden = false;
   hudLevelLabel.textContent =
     `LEVEL ${String(level.number).padStart(2, "0")} · ${level.name.toUpperCase()}`;
-  levelObjective.textContent = level.objective;
+  updateLevelObjective();
   gameFrame.classList.add("is-playing");
   gameStatus.textContent = `Level ${String(level.number).padStart(2, "0")} · ${level.name}`;
   updateSpoolMeters();
