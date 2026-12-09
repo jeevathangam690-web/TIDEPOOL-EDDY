@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  color: #e7f5eb;
+  background: #071d27;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(18 73 79 / 28%), transparent 58%),
+    #071d27;
+}
+
+.game-shell {
+  width: min(100%, 1000px);
+}
+
+.game-header {
+  margin: 0 0 22px 4px;
+}
+
+.eyebrow,
+.game-footer p {
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  color: #91b9a6;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(26px, 5vw, 40px);
+  font-weight: 800;
+  letter-spacing: 0.075em;
+  line-height: 1;
+}
+
+h1 span {
+  color: #f0bf72;
+}
+
+.game-frame {
+  overflow: hidden;
+  border: 1px solid rgb(185 221 190 / 17%);
+  border-radius: 12px;
+  background: #0c303a;
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 28%),
+    0 0 0 5px rgb(185 221 190 / 3%);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.game-footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 15px 4px 0;
+  color: #86a79e;
+}
+
+.game-footer p {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.game-footer p span {
+  padding: 0 4px;
+  color: #53766e;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a4d49a;
+  box-shadow: 0 0 10px rgb(164 212 154 / 55%);
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 28px 16px;
+  }
+
+  .game-header {
+    margin-bottom: 16px;
+  }
+
+  .game-frame {
+    border-radius: 8px;
+  }
+}
