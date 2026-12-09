@@ -13,13 +13,21 @@ if (!context) {
 const mainMenu = document.querySelector("#main-menu");
 const levelScreen = document.querySelector("#level-screen");
 const instructionsScreen = document.querySelector("#instructions-screen");
+const levelTutorial = document.querySelector("#level-tutorial");
+const levelTutorialTitle = document.querySelector("#level-tutorial-title");
+const levelTutorialSteps = document.querySelector("#level-tutorial-steps");
+const tutorialObjective = document.querySelector("#tutorial-objective");
 const bobbinOverlay = document.querySelector("#bobbin-overlay");
 const gameHud = document.querySelector("#game-hud");
 const gameOverScreen = document.querySelector("#game-over-screen");
 const gameOverMessage = document.querySelector("#game-over-message");
+const levelCompleteScreen = document.querySelector("#level-complete-screen");
+const levelCompleteTitle = document.querySelector("#level-complete-title");
+const levelCompleteMessage = document.querySelector("#level-complete-message");
 const gameFrame = document.querySelector(".game-frame");
 const gameStatus = document.querySelector("#game-status");
 const hudLevelLabel = document.querySelector("#hud-level-label");
+const levelObjective = document.querySelector("#level-objective");
 const levelList = document.querySelector("#level-list");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
@@ -76,7 +84,9 @@ function populateLevelList() {
     number.textContent = String(level.number).padStart(2, "0");
     copy.className = "level-card-copy";
     name.textContent = level.name;
-    detail.textContent = `Thread pattern · ${level.bobbinStations[0].targetPattern.length} steps`;
+    detail.textContent = level.tutorial
+      ? `Beginner tutorial · ${level.bobbinStations[0].targetPattern.length} steps`
+      : `Thread pattern · ${level.bobbinStations[0].targetPattern.length} steps`;
     arrow.className = "level-arrow";
     arrow.setAttribute("aria-hidden", "true");
     arrow.textContent = "→";
@@ -208,7 +218,9 @@ function triggerGameOver() {
   scene.mode = "gameover";
   heldKeys.clear();
   bobbinSystem.exit();
+  levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
+  levelCompleteScreen.hidden = true;
   gameHud.hidden = true;
   gameOverMessage.textContent =
     `The ${scene.level.name} spool has run out of energy. Retry to start with a fresh spool.`;
@@ -231,7 +243,53 @@ function handleWindResult(result) {
   }
   if (result.complete) {
     gameStatus.textContent = "Bobbin pattern complete!";
+    if (scene.level.completionOnBobbin) {
+      showLevelComplete();
+    }
   }
+}
+
+function populateTutorial(level) {
+  levelTutorialTitle.textContent = level.tutorial.title;
+  tutorialObjective.textContent = level.objective;
+  levelTutorialSteps.replaceChildren();
+  level.tutorial.steps.forEach((text) => {
+    const step = document.createElement("li");
+    step.textContent = text;
+    levelTutorialSteps.append(step);
+  });
+}
+
+function dismissTutorial() {
+  if (scene.mode !== "tutorial") {
+    return;
+  }
+  levelTutorial.hidden = true;
+  scene.mode = "playing";
+  gameStatus.textContent = `Level ${String(scene.level.number).padStart(2, "0")} · ${scene.level.name}`;
+}
+
+function showLevelComplete() {
+  clearWorldFeedback();
+  scene.mode = "level-complete";
+  heldKeys.clear();
+  bobbinSystem.exit();
+  levelTutorial.hidden = true;
+  bobbinOverlay.hidden = true;
+  gameHud.hidden = true;
+  levelCompleteTitle.textContent =
+    `Level ${scene.level.number} Completed`;
+  levelCompleteMessage.textContent =
+    `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`;
+  levelCompleteScreen.hidden = false;
+  gameStatus.textContent = levelCompleteTitle.textContent;
+}
+
+function continueExploring() {
+  levelCompleteScreen.hidden = true;
+  scene.mode = "playing";
+  gameHud.hidden = false;
+  gameStatus.textContent = `${scene.level.name} · Pattern complete. Explore the tidepools.`;
 }
 
 function showWorldFeedback(message, kind) {
@@ -306,8 +364,10 @@ function update(deltaSeconds) {
 function showScreen(screen) {
   clearWorldFeedback();
   bobbinSystem.exit();
+  levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
   gameOverScreen.hidden = true;
+  levelCompleteScreen.hidden = true;
   screens.forEach((item) => {
     item.hidden = item !== screen;
   });
@@ -322,18 +382,24 @@ function launchLevel(level) {
   bobbinSystem.startLevel(level);
   tideSystem.reset(level);
   clearWorldFeedback();
+  levelCompleteScreen.hidden = true;
+  levelTutorial.hidden = !level.tutorial;
   bobbinOverlay.hidden = true;
   gameOverScreen.hidden = true;
   heldKeys.clear();
   scene.level = level;
   scene.player.reset(level.playerStart.x, level.playerStart.y);
-  scene.mode = "playing";
+  scene.mode = level.tutorial ? "tutorial" : "playing";
+  if (level.tutorial) {
+    populateTutorial(level);
+  }
   screens.forEach((item) => {
     item.hidden = true;
   });
   gameHud.hidden = false;
   hudLevelLabel.textContent =
     `LEVEL ${String(level.number).padStart(2, "0")} · ${level.name.toUpperCase()}`;
+  levelObjective.textContent = level.objective;
   gameFrame.classList.add("is-playing");
   gameStatus.textContent = `Level ${String(level.number).padStart(2, "0")} · ${level.name}`;
   updateSpoolMeters();
@@ -479,6 +545,9 @@ document.querySelector("#open-instructions").addEventListener("click", () => {
 });
 document.querySelector("#back-from-instructions").addEventListener("click", returnToMenu);
 document.querySelector("#return-to-menu").addEventListener("click", returnToMenu);
+document.querySelector("#begin-level").addEventListener("click", dismissTutorial);
+document.querySelector("#continue-level").addEventListener("click", continueExploring);
+document.querySelector("#level-complete-menu").addEventListener("click", returnToMenu);
 document.querySelector("#retry-level").addEventListener("click", () => {
   launchLevel(scene.level);
 });
@@ -491,6 +560,19 @@ soundToggle.addEventListener("click", toggleSound);
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+
+  if (scene.mode === "tutorial") {
+    if (key === "escape") {
+      event.preventDefault();
+      returnToMenu();
+      return;
+    }
+    if (key === "enter" || key === " " || key === "space" || key === "spacebar") {
+      event.preventDefault();
+      dismissTutorial();
+    }
+    return;
+  }
 
   if (scene.mode === "bobbin") {
     if (key === "escape") {

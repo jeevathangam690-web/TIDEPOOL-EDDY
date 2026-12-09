@@ -118,6 +118,30 @@
         </section>
 
         <section
+          class="level-tutorial-overlay"
+          id="level-tutorial"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="level-tutorial-title"
+          aria-describedby="level-tutorial-intro"
+          hidden
+        >
+          <div class="level-tutorial-card">
+            <p class="eyebrow">LEVEL 1 · FIRST STEPS</p>
+            <h2 id="level-tutorial-title">Welcome to Sheltered Cove</h2>
+            <p class="tutorial-intro" id="level-tutorial-intro">
+              A sunny, sheltered tidepool. Take your time learning the ropes.
+            </p>
+            <ol class="tutorial-steps" id="level-tutorial-steps"></ol>
+            <p class="tutorial-objective">
+              <span>YOUR OBJECTIVE</span>
+              <strong id="tutorial-objective">Wind the Cove Bobbin pattern.</strong>
+            </p>
+            <button class="wind-button" id="begin-level" type="button">Start Exploring</button>
+          </div>
+        </section>
+
+        <section
           class="bobbin-overlay"
           id="bobbin-overlay"
           aria-labelledby="bobbin-title"
@@ -285,7 +309,36 @@
             </div>
             <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
           </div>
-          <p class="hud-hint">← → / A D MOVE <span>·</span> SPACE JUMP <span>·</span> E BOBBIN</p>
+          <div class="hud-bottom">
+            <p class="level-objective" id="level-objective"></p>
+            <p class="hud-hint">← → / A D MOVE <span>·</span> SPACE JUMP <span>·</span> E BOBBIN</p>
+          </div>
+        </section>
+
+        <section
+          class="level-complete-overlay"
+          id="level-complete-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="level-complete-title"
+          aria-describedby="level-complete-message"
+          hidden
+        >
+          <div class="level-complete-card">
+            <p class="eyebrow">A pattern perfectly wound</p>
+            <h2 id="level-complete-title">Level 1 Completed</h2>
+            <p id="level-complete-message">
+              The cove is calm, and your first bobbin is complete.
+            </p>
+            <div class="level-complete-actions">
+              <button class="wind-button" id="continue-level" type="button">
+                Continue Exploring
+              </button>
+              <button class="hud-menu-button" id="level-complete-menu" type="button">
+                Main menu
+              </button>
+            </div>
+          </div>
         </section>
 
         <section class="game-over-overlay" id="game-over-screen" aria-labelledby="game-over-title" hidden>

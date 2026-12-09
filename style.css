@@ -862,6 +862,27 @@ kbd {
   color: var(--sand);
 }
 
+.hud-bottom {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+
+.level-objective {
+  max-width: min(100%, 440px);
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgb(237 204 140 / 30%);
+  border-radius: 7px;
+  background: rgb(7 39 48 / 45%);
+  color: #ffe1a7;
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
 .resource-meters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -957,6 +978,139 @@ kbd {
   letter-spacing: 0.08em;
   text-align: center;
   animation: warning-pulse 1.2s ease-in-out infinite alternate;
+}
+
+.level-tutorial-overlay,
+.level-complete-overlay {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: clamp(14px, 4vw, 32px);
+  backdrop-filter: blur(6px);
+}
+
+.level-tutorial-overlay {
+  z-index: 3;
+  inset: 0;
+  background: rgb(4 24 33 / 68%);
+}
+
+.level-complete-overlay {
+  z-index: 6;
+  inset: 0;
+  background: rgb(4 24 33 / 78%);
+}
+
+.level-tutorial-card,
+.level-complete-card {
+  width: min(100%, 540px);
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid rgb(205 234 190 / 32%);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgb(13 57 66 / 98%), rgb(7 38 49 / 98%));
+  box-shadow: 0 24px 70px rgb(0 0 0 / 42%);
+  animation: screen-arrive 240ms ease both;
+}
+
+.level-tutorial-card .eyebrow,
+.level-complete-card .eyebrow {
+  margin-bottom: 7px;
+}
+
+.level-tutorial-card h2,
+.level-complete-card h2 {
+  margin: 0;
+  color: var(--soft-white);
+  font-size: clamp(24px, 4.5vw, 36px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.tutorial-intro,
+.level-complete-card > p:not(.eyebrow) {
+  margin: 10px 0 18px;
+  color: rgb(236 246 230 / 78%);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.tutorial-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tutorial-step;
+}
+
+.tutorial-steps li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  color: rgb(236 246 230 / 86%);
+  font-size: 12px;
+  line-height: 1.5;
+  counter-increment: tutorial-step;
+}
+
+.tutorial-steps li::before {
+  content: counter(tutorial-step, decimal-leading-zero);
+  color: var(--sand);
+  font-family: Consolas, monospace;
+  font-size: 10px;
+}
+
+.tutorial-objective {
+  display: grid;
+  gap: 5px;
+  margin: 17px 0;
+  padding: 11px 13px;
+  border: 1px solid rgb(237 204 140 / 25%);
+  border-radius: 9px;
+  background: rgb(237 204 140 / 7%);
+}
+
+.tutorial-objective span {
+  color: var(--sand);
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.13em;
+}
+
+.tutorial-objective strong {
+  color: var(--soft-white);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.level-tutorial-card > .wind-button {
+  margin-left: auto;
+}
+
+.level-complete-card {
+  border-color: rgb(167 214 193 / 42%);
+  text-align: center;
+}
+
+.level-complete-card .eyebrow {
+  color: #c6f0dc;
+}
+
+.level-complete-card > p:not(.eyebrow) {
+  margin-bottom: 21px;
+}
+
+.level-complete-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.level-complete-actions .hud-menu-button {
+  pointer-events: auto;
 }
 
 .game-over-overlay {
@@ -1166,6 +1320,50 @@ kbd {
     background: radial-gradient(ellipse at center, rgb(5 29 39 / 89%), rgb(5 29 39 / 97%));
   }
 
+  .level-tutorial-overlay {
+    position: fixed;
+    z-index: 13;
+    inset: 0;
+    padding: 14px;
+    background: radial-gradient(ellipse at center, rgb(5 29 39 / 91%), rgb(5 29 39 / 98%));
+  }
+
+  .level-complete-overlay {
+    position: fixed;
+    z-index: 14;
+    inset: 0;
+    padding: 14px;
+    background: radial-gradient(ellipse at center, rgb(5 29 39 / 92%), rgb(5 29 39 / 98%));
+  }
+
+  .level-tutorial-card,
+  .level-complete-card {
+    width: min(100%, 500px);
+    padding: 20px 16px;
+    border-radius: 12px;
+  }
+
+  .tutorial-intro,
+  .level-complete-card > p:not(.eyebrow) {
+    margin: 7px 0 12px;
+    font-size: 11px;
+  }
+
+  .tutorial-steps {
+    gap: 6px;
+  }
+
+  .tutorial-steps li {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 7px;
+    font-size: 10px;
+  }
+
+  .tutorial-objective {
+    margin: 12px 0;
+    padding: 8px 10px;
+  }
+
   .bobbin-panel {
     width: min(100%, 500px);
     padding: 16px;
@@ -1315,6 +1513,15 @@ kbd {
   .hud-hint {
     padding: 6px 8px;
     font-size: 7px;
+  }
+
+  .hud-bottom {
+    gap: 5px;
+  }
+
+  .level-objective {
+    padding: 5px 7px;
+    font-size: 6px;
   }
 }
 
