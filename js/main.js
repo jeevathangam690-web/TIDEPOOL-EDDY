@@ -21,6 +21,7 @@ const bobbinOverlay = document.querySelector("#bobbin-overlay");
 const gameHud = document.querySelector("#game-hud");
 const gameOverScreen = document.querySelector("#game-over-screen");
 const gameOverMessage = document.querySelector("#game-over-message");
+const pauseScreen = document.querySelector("#pause-screen");
 const levelCompleteScreen = document.querySelector("#level-complete-screen");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteMessage = document.querySelector("#level-complete-message");
@@ -85,7 +86,7 @@ const scoreState = {
   penaltyPoints: 0,
   completedPatterns: 0,
   incorrectConnections: 0,
-  startedAt: 0,
+  elapsedSeconds: 0,
   finalized: false,
   highScores: {},
   result: null
@@ -100,6 +101,7 @@ const scene = {
   ),
   elapsedSeconds: 0,
   mode: "menu",
+  pausedMode: null,
   worldFeedbackTimer: 0
 };
 
@@ -146,7 +148,8 @@ function updateAudioControls() {
 }
 
 function getAudioScene() {
-  return ["tutorial", "playing", "bobbin", "gameover", "level-complete"].includes(scene.mode)
+  const mode = scene.mode === "paused" ? scene.pausedMode : scene.mode;
+  return ["tutorial", "playing", "bobbin", "gameover", "level-complete"].includes(mode)
     ? "gameplay"
     : "menu";
 }
@@ -286,7 +289,7 @@ function resetLevelScore() {
   scoreState.penaltyPoints = 0;
   scoreState.completedPatterns = 0;
   scoreState.incorrectConnections = 0;
-  scoreState.startedAt = performance.now();
+  scoreState.elapsedSeconds = 0;
   scoreState.finalized = false;
   scoreState.result = null;
   refreshTotalScore();
@@ -324,7 +327,7 @@ function calculateLevelScore() {
     return scoreState.result;
   }
 
-  const elapsedSeconds = Math.max(0, (performance.now() - scoreState.startedAt) / 1000);
+  const elapsedSeconds = scoreState.elapsedSeconds;
   const totalSteps = scene.level.bobbinStations.reduce(
     (total, station) => total + station.targetPattern.length,
     0
@@ -596,10 +599,12 @@ function areAllBobbinStationsComplete(level) {
 function triggerGameOver() {
   clearWorldFeedback();
   scene.mode = "gameover";
+  scene.pausedMode = null;
   heldKeys.clear();
   bobbinSystem.exit();
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
+  pauseScreen.hidden = true;
   levelCompleteScreen.hidden = true;
   gameHud.hidden = true;
   gameOverMessage.textContent =
@@ -667,11 +672,13 @@ function showLevelComplete() {
   audioSystem.playCompletion();
   clearWorldFeedback();
   scene.mode = "level-complete";
+  scene.pausedMode = null;
   heldKeys.clear();
   bobbinSystem.exit();
   updateLevelProgress(scene.level);
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
+  pauseScreen.hidden = true;
   gameHud.hidden = true;
   levelCompleteTitle.textContent = scene.level.completionTitle
     || `Level ${scene.level.number} Completed`;
@@ -688,6 +695,27 @@ function continueExploring() {
   scene.mode = "playing";
   gameHud.hidden = false;
   gameStatus.textContent = `${scene.level.name} · Pattern complete. Explore the tidepools.`;
+}
+
+function pauseGame() {
+  if (!["tutorial", "playing", "bobbin"].includes(scene.mode)) {
+    return;
+  }
+
+  scene.pausedMode = scene.mode;
+  scene.mode = "paused";
+  heldKeys.clear();
+  pauseScreen.hidden = false;
+}
+
+function resumeGame() {
+  if (scene.mode !== "paused" || !scene.pausedMode) {
+    return;
+  }
+
+  scene.mode = scene.pausedMode;
+  scene.pausedMode = null;
+  pauseScreen.hidden = true;
 }
 
 function showWorldFeedback(message, kind) {
@@ -711,11 +739,20 @@ function render(timeSeconds) {
     scene.player,
     timeSeconds,
     scene.mode === "playing"
+      || (scene.mode === "paused" && scene.pausedMode === "playing")
   );
   scene.player.draw(context, timeSeconds);
 }
 
 function update(deltaSeconds) {
+  if (scene.mode === "paused") {
+    return;
+  }
+
+  if (["tutorial", "playing", "bobbin"].includes(scene.mode)) {
+    scoreState.elapsedSeconds += deltaSeconds;
+  }
+
   const spoolUpdate = bobbinSystem.update(
     deltaSeconds,
     scene.mode === "bobbin" && heldKeys.has(" ")
@@ -767,6 +804,8 @@ function showScreen(screen) {
   bobbinSystem.exit();
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
+  pauseScreen.hidden = true;
+  scene.pausedMode = null;
   gameOverScreen.hidden = true;
   levelCompleteScreen.hidden = true;
   screens.forEach((item) => {
@@ -792,9 +831,12 @@ function launchLevel(level) {
   bobbinSystem.startLevel(level);
   tideSystem.reset(level);
   clearWorldFeedback();
+  scene.elapsedSeconds = 0;
+  scene.pausedMode = null;
   levelCompleteScreen.hidden = true;
   levelTutorial.hidden = !level.tutorial;
   bobbinOverlay.hidden = true;
+  pauseScreen.hidden = true;
   gameOverScreen.hidden = true;
   heldKeys.clear();
   scene.level = level;
@@ -889,7 +931,9 @@ function gameLoop(timestamp) {
     ? Math.min((timestamp - previousFrameTime) / 1000, 0.05)
     : 0;
   previousFrameTime = timestamp;
-  scene.elapsedSeconds += deltaSeconds;
+  if (scene.mode !== "paused") {
+    scene.elapsedSeconds += deltaSeconds;
+  }
 
   update(deltaSeconds);
   render(scene.elapsedSeconds);
@@ -915,7 +959,13 @@ document.querySelector("#open-instructions").addEventListener("click", () => {
   showScreen(instructionsScreen);
 });
 document.querySelector("#back-from-instructions").addEventListener("click", returnToMenu);
+document.querySelector("#pause-game").addEventListener("click", pauseGame);
 document.querySelector("#return-to-menu").addEventListener("click", returnToMenu);
+document.querySelector("#resume-game").addEventListener("click", resumeGame);
+document.querySelector("#restart-level").addEventListener("click", () => {
+  launchLevel(scene.level);
+});
+document.querySelector("#pause-menu").addEventListener("click", returnToMenu);
 document.querySelector("#begin-level").addEventListener("click", dismissTutorial);
 document.querySelector("#continue-level").addEventListener("click", continueExploring);
 document.querySelector("#level-complete-menu").addEventListener("click", returnToMenu);
@@ -944,10 +994,20 @@ document.addEventListener("click", (event) => {
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
 
+  if (scene.mode === "paused") {
+    if (key === "escape") {
+      event.preventDefault();
+      resumeGame();
+    } else if ([" ", "arrowleft", "arrowright", "a", "d"].includes(key)) {
+      event.preventDefault();
+    }
+    return;
+  }
+
   if (scene.mode === "tutorial") {
     if (key === "escape") {
       event.preventDefault();
-      returnToMenu();
+      pauseGame();
       return;
     }
     if (key === "enter" || key === " " || key === "space" || key === "spacebar") {
@@ -960,7 +1020,7 @@ window.addEventListener("keydown", (event) => {
   if (scene.mode === "bobbin") {
     if (key === "escape") {
       event.preventDefault();
-      exitBobbin();
+      pauseGame();
       return;
     }
     if (key === "e") {
@@ -995,7 +1055,8 @@ window.addEventListener("keydown", (event) => {
   }
 
   if (key === "escape") {
-    returnToMenu();
+    event.preventDefault();
+    pauseGame();
     return;
   }
 

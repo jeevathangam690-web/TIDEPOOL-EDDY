@@ -902,6 +902,61 @@ kbd {
   background: rgb(7 39 48 / 78%);
 }
 
+.hud-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.pause-overlay {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 32px);
+  background: rgb(4 24 33 / 80%);
+  backdrop-filter: blur(7px);
+}
+
+.pause-card {
+  width: min(100%, 430px);
+  padding: clamp(23px, 4vw, 36px);
+  border: 1px solid rgb(205 234 190 / 34%);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgb(13 57 66 / 98%), rgb(7 38 49 / 98%));
+  box-shadow: 0 24px 70px rgb(0 0 0 / 44%);
+  text-align: center;
+  animation: screen-arrive 240ms ease both;
+}
+
+.pause-card h2 {
+  margin: 0;
+  color: var(--soft-white);
+  font-size: clamp(27px, 4.5vw, 38px);
+  letter-spacing: -0.035em;
+}
+
+.pause-card > p:not(.eyebrow) {
+  margin: 10px 0 22px;
+  color: rgb(236 246 230 / 78%);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pause-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.pause-actions .hud-menu-button {
+  pointer-events: auto;
+}
+
 .hud-hint {
   align-self: flex-start;
   margin: 0;
@@ -1623,10 +1678,37 @@ kbd {
   }
 
   .hud-menu-button {
-    grid-column: 2;
-    grid-row: 1;
     padding: 6px 8px;
     font-size: 9px;
+  }
+
+  .hud-actions {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 4px;
+  }
+
+  .pause-overlay {
+    position: fixed;
+    z-index: 15;
+    inset: 0;
+    padding: 14px;
+    background: radial-gradient(ellipse at center, rgb(5 29 39 / 91%), rgb(5 29 39 / 98%));
+  }
+
+  .pause-card {
+    width: min(100%, 430px);
+    padding: 22px 16px;
+    border-radius: 12px;
+  }
+
+  .pause-card > p:not(.eyebrow) {
+    margin: 8px 0 17px;
+    font-size: 11px;
+  }
+
+  .pause-actions {
+    display: grid;
   }
 
   .hud-hint {

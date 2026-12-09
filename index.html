@@ -314,7 +314,10 @@
                 SPOOL OVERHEATED · PAUSE TO COOL
               </p>
             </div>
-            <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
+            <div class="hud-actions">
+              <button class="hud-menu-button" id="pause-game" type="button">Pause</button>
+              <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
+            </div>
           </div>
           <div class="hud-bottom">
             <p class="level-objective" id="level-objective"></p>
@@ -351,6 +354,27 @@
               <button class="hud-menu-button" id="level-complete-menu" type="button">
                 Main menu
               </button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="pause-overlay"
+          id="pause-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pause-title"
+          aria-describedby="pause-description"
+          hidden
+        >
+          <div class="pause-card">
+            <p class="eyebrow">Take a breath between tides</p>
+            <h2 id="pause-title">Game Paused</h2>
+            <p id="pause-description">The tidepool is holding still. Take all the time you need.</p>
+            <div class="pause-actions">
+              <button class="wind-button" id="resume-game" type="button">Resume Game</button>
+              <button class="hud-menu-button" id="restart-level" type="button">Restart Level</button>
+              <button class="hud-menu-button" id="pause-menu" type="button">Main Menu</button>
             </div>
           </div>
         </section>
