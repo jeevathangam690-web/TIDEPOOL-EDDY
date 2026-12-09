@@ -29,6 +29,7 @@ const gameStatus = document.querySelector("#game-status");
 const hudLevelLabel = document.querySelector("#hud-level-label");
 const levelObjective = document.querySelector("#level-objective");
 const levelList = document.querySelector("#level-list");
+const levelProgressStatus = document.querySelector("#level-progress-status");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
 const bobbinLevelLabel = document.querySelector("#bobbin-level-label");
@@ -51,6 +52,13 @@ const heldKeys = new Set();
 const bobbinSystem = new window.Tidepool.BobbinSystem();
 const tideSystem = new window.Tidepool.TideSystem();
 const platformSystem = new window.Tidepool.PlatformSystem();
+const progressionStorageKey = "tidepool-eddy-progress-v1";
+const progression = {
+  highestUnlockedLevel: 1,
+  completedLevels: new Set()
+};
+let progressionStorageMessage =
+  "Complete each level to unlock the next. Completed levels remain open to replay.";
 const sound = {
   enabled: false,
   context: null,
@@ -71,23 +79,104 @@ const scene = {
 tideSystem.reset(scene.level);
 platformSystem.reset(scene.level);
 
+function loadProgression() {
+  let savedProgress;
+  try {
+    const serialized = window.localStorage.getItem(progressionStorageKey);
+    if (!serialized) {
+      return;
+    }
+    savedProgress = JSON.parse(serialized);
+  } catch (error) {
+    console.error("Could not load saved level progress.", error);
+    progressionStorageMessage = "Saved progress couldn't be read; Level 1 is unlocked.";
+    return;
+  }
+
+  if (!savedProgress || typeof savedProgress !== "object") {
+    progressionStorageMessage = "Saved progress is invalid; Level 1 is unlocked.";
+    return;
+  }
+
+  const maximumLevel = window.Tidepool.levels.length;
+  if (
+    Number.isInteger(savedProgress.highestUnlockedLevel)
+    && savedProgress.highestUnlockedLevel >= 1
+  ) {
+    progression.highestUnlockedLevel = Math.min(
+      savedProgress.highestUnlockedLevel,
+      maximumLevel
+    );
+  }
+  if (Array.isArray(savedProgress.completedLevels)) {
+    savedProgress.completedLevels.forEach((levelNumber) => {
+      if (
+        Number.isInteger(levelNumber)
+        && levelNumber >= 1
+        && levelNumber <= maximumLevel
+      ) {
+        progression.completedLevels.add(levelNumber);
+      }
+    });
+  }
+}
+
+function saveProgression() {
+  try {
+    window.localStorage.setItem(progressionStorageKey, JSON.stringify({
+      highestUnlockedLevel: progression.highestUnlockedLevel,
+      completedLevels: [...progression.completedLevels].sort((first, second) => first - second)
+    }));
+    progressionStorageMessage =
+      "Complete each level to unlock the next. Completed levels remain open to replay.";
+  } catch (error) {
+    console.error("Could not save level progress.", error);
+    progressionStorageMessage =
+      "Progress is available for this visit, but couldn't be saved in this browser.";
+  }
+  levelProgressStatus.textContent = progressionStorageMessage;
+}
+
+function updateLevelProgress(level) {
+  progression.completedLevels.add(level.number);
+  progression.highestUnlockedLevel = Math.max(
+    progression.highestUnlockedLevel,
+    Math.min(level.number + 1, window.Tidepool.levels.length)
+  );
+  saveProgression();
+  populateLevelList();
+}
+
 function populateLevelList() {
+  levelList.replaceChildren();
+  levelProgressStatus.textContent = progressionStorageMessage;
   for (const level of window.Tidepool.levels) {
     const button = document.createElement("button");
     const number = document.createElement("span");
     const copy = document.createElement("span");
     const name = document.createElement("strong");
     const detail = document.createElement("span");
+    const status = document.createElement("span");
     const arrow = document.createElement("span");
     const stationCount = level.bobbinStations.length;
     const totalSteps = level.bobbinStations.reduce(
       (count, station) => count + station.targetPattern.length,
       0
     );
+    const unlocked = level.number <= progression.highestUnlockedLevel;
+    const completed = progression.completedLevels.has(level.number);
 
     button.className = "level-card";
+    button.classList.toggle("is-locked", !unlocked);
+    button.classList.toggle("is-completed", completed);
     button.type = "button";
-    button.setAttribute("aria-label", `Play Level ${level.number}: ${level.name}`);
+    button.disabled = !unlocked;
+    button.setAttribute(
+      "aria-label",
+      unlocked
+        ? `${completed ? "Replay completed" : "Play"} Level ${level.number}: ${level.name}. ${completed ? "Completed." : "Unlocked."}`
+        : `Level ${level.number}: ${level.name}. Locked. Complete Level ${level.number - 1} to unlock.`
+    );
     number.className = "level-number";
     number.textContent = String(level.number).padStart(2, "0");
     copy.className = "level-card-copy";
@@ -97,12 +186,20 @@ function populateLevelList() {
       : stationCount > 1
         ? `${stationCount} bobbins · ${totalSteps} thread steps`
         : `Thread pattern · ${totalSteps} steps`;
+    status.className = `level-status ${completed ? "is-completed" : unlocked ? "is-unlocked" : "is-locked"}`;
+    status.textContent = completed
+      ? "Completed · Replay anytime"
+      : unlocked
+        ? "Unlocked"
+        : `Locked · Complete Level ${level.number - 1}`;
     arrow.className = "level-arrow";
     arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "→";
-    copy.append(name, detail);
+    arrow.textContent = unlocked ? "→" : "×";
+    copy.append(name, detail, status);
     button.append(number, copy, arrow);
-    button.addEventListener("click", () => launchLevel(level));
+    if (unlocked) {
+      button.addEventListener("click", () => launchLevel(level));
+    }
     levelList.append(button);
   }
 }
@@ -308,6 +405,7 @@ function showLevelComplete() {
   scene.mode = "level-complete";
   heldKeys.clear();
   bobbinSystem.exit();
+  updateLevelProgress(scene.level);
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
   gameHud.hidden = true;
@@ -416,6 +514,11 @@ function showScreen(screen) {
 }
 
 function launchLevel(level) {
+  if (level.number > progression.highestUnlockedLevel) {
+    gameStatus.textContent =
+      `Level ${level.number} is locked. Complete Level ${level.number - 1} first.`;
+    return;
+  }
   bobbinSystem.startLevel(level);
   tideSystem.reset(level);
   clearWorldFeedback();
@@ -570,6 +673,7 @@ function gameLoop(timestamp) {
   window.requestAnimationFrame(gameLoop);
 }
 
+loadProgression();
 populateLevelList();
 document.querySelector("#start-game").addEventListener("click", () => {
   launchLevel(window.Tidepool.levels[0]);

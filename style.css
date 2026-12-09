@@ -296,6 +296,19 @@ canvas {
     background-color 180ms ease;
 }
 
+.level-card:disabled {
+  border-color: rgb(217 237 207 / 12%);
+  background: rgb(194 222 190 / 4%);
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.level-card:disabled:hover {
+  transform: none;
+  border-color: rgb(217 237 207 / 12%);
+  background: rgb(194 222 190 / 4%);
+}
+
 .level-card:hover {
   transform: translateY(-2px);
   border-color: rgb(237 204 140 / 80%);
@@ -322,6 +335,25 @@ canvas {
 .level-card-copy span {
   color: rgb(228 240 227 / 64%);
   font-size: 11px;
+}
+
+.level-card-copy .level-status {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.level-status.is-unlocked {
+  color: #a7dfbd;
+}
+
+.level-status.is-completed {
+  color: #f0d296;
+}
+
+.level-status.is-locked {
+  color: rgb(228 240 227 / 58%);
 }
 
 .level-arrow {
