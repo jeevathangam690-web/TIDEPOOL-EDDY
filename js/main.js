@@ -311,11 +311,12 @@ function showLevelComplete() {
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
   gameHud.hidden = true;
-  levelCompleteTitle.textContent =
-    `Level ${scene.level.number} Completed`;
-  levelCompleteMessage.textContent = scene.level.bobbinStations.length > 1
-    ? `You completed all ${scene.level.bobbinStations.length} bobbin patterns in ${scene.level.name}. The tidepool is yours to explore.`
-    : `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`;
+  levelCompleteTitle.textContent = scene.level.completionTitle
+    || `Level ${scene.level.number} Completed`;
+  levelCompleteMessage.textContent = scene.level.completionMessage
+    || (scene.level.bobbinStations.length > 1
+      ? `You completed all ${scene.level.bobbinStations.length} bobbin patterns in ${scene.level.name}. The tidepool is yours to explore.`
+      : `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`);
   levelCompleteScreen.hidden = false;
   gameStatus.textContent = levelCompleteTitle.textContent;
 }

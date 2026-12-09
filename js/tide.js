@@ -15,15 +15,40 @@ function circleOverlapsPlayer(player, circle) {
 }
 
 function advanceHazard(hazard, deltaSeconds) {
-  const nextX = hazard.x + hazard.speed * hazard.direction * deltaSeconds;
-  if (nextX < hazard.minX) {
-    hazard.x = hazard.minX + (hazard.minX - nextX);
-    hazard.direction = 1;
-  } else if (nextX > hazard.maxX) {
-    hazard.x = hazard.maxX - (nextX - hazard.maxX);
-    hazard.direction = -1;
+  advanceBoundedAxis(hazard, deltaSeconds, "x", "minX", "maxX", "direction", hazard.speed);
+}
+
+function advanceBoundedAxis(hazard, deltaSeconds, axis, minimum, maximum, direction, speed) {
+  const next = hazard[axis] + speed * hazard[direction] * deltaSeconds;
+  if (next < hazard[minimum]) {
+    hazard[axis] = hazard[minimum] + (hazard[minimum] - next);
+    hazard[direction] = 1;
+  } else if (next > hazard[maximum]) {
+    hazard[axis] = hazard[maximum] - (next - hazard[maximum]);
+    hazard[direction] = -1;
   } else {
-    hazard.x = nextX;
+    hazard[axis] = next;
+  }
+}
+
+function advanceChangingEddy(eddy, deltaSeconds) {
+  if (!eddy.movementModes || eddy.movementModes.length === 0) {
+    advanceHazard(eddy, deltaSeconds);
+    return;
+  }
+
+  eddy.modeElapsed += deltaSeconds;
+  while (eddy.modeElapsed >= eddy.movementModes[eddy.modeIndex].duration) {
+    eddy.modeElapsed -= eddy.movementModes[eddy.modeIndex].duration;
+    eddy.modeIndex = (eddy.modeIndex + 1) % eddy.movementModes.length;
+  }
+
+  const mode = eddy.movementModes[eddy.modeIndex];
+  if (mode.xSpeed > 0) {
+    advanceBoundedAxis(eddy, deltaSeconds, "x", "minX", "maxX", "directionX", mode.xSpeed);
+  }
+  if (mode.ySpeed > 0) {
+    advanceBoundedAxis(eddy, deltaSeconds, "y", "minY", "maxY", "directionY", mode.ySpeed);
   }
 }
 
@@ -56,12 +81,28 @@ window.Tidepool.TideSystem = class TideSystem {
     this.eddies = level.tide.eddies.map((eddy) => {
       const minX = Math.max(level.bounds.left + eddy.radius, eddy.minX);
       const maxX = Math.min(level.bounds.right - eddy.radius, eddy.maxX);
+      const movementModes = eddy.movementModes
+        ? eddy.movementModes.map((mode) => ({ ...mode }))
+        : null;
+      const minY = Math.max(level.bounds.top + eddy.radius, eddy.minY);
+      const maxY = Math.min(level.bounds.bottom - eddy.radius, eddy.maxY);
       return {
         ...eddy,
         x: clamp(eddy.x, minX, maxX),
         minX,
         maxX,
-        speed: level.tide.settings.eddySpeed
+        ...(movementModes ? {
+          y: clamp(eddy.y, minY, maxY),
+          minY,
+          maxY,
+          movementModes,
+          modeIndex: 0,
+          modeElapsed: 0,
+          directionX: eddy.direction || 1,
+          directionY: 1
+        } : {
+          speed: level.tide.settings.eddySpeed
+        })
       };
     });
     this.spools = level.tide.spools.map((spool) => ({
@@ -78,7 +119,7 @@ window.Tidepool.TideSystem = class TideSystem {
 
     this.collisionCooldown = Math.max(0, this.collisionCooldown - deltaSeconds);
     this.currents.forEach((current) => advanceHazard(current, deltaSeconds));
-    this.eddies.forEach((eddy) => advanceHazard(eddy, deltaSeconds));
+    this.eddies.forEach((eddy) => advanceChangingEddy(eddy, deltaSeconds));
     this.effects.forEach((effect) => {
       effect.elapsed += deltaSeconds;
     });
@@ -240,34 +281,43 @@ window.Tidepool.TideSystem = class TideSystem {
 
   drawEddy(context, eddy, timeSeconds) {
     const rotation = timeSeconds * 1.8 * (eddy.direction || 1);
-    const moonlit = this.level && this.level.theme === "moonlit-pools";
+    const moonlit = this.level
+      && ["moonlit-pools", "the-final-eddy"].includes(this.level.theme);
+    const finalEddy = Boolean(eddy.movementModes);
+    const radius = eddy.radius;
     context.save();
     context.translate(eddy.x, eddy.y);
     if (moonlit) {
-      const glow = context.createRadialGradient(0, 0, 3, 0, 0, eddy.radius * 2.2);
-      glow.addColorStop(0, "rgb(145 135 255 / 35%)");
-      glow.addColorStop(1, "rgb(103 121 244 / 0%)");
+      const glow = context.createRadialGradient(0, 0, 3, 0, 0, radius * 2.2);
+      glow.addColorStop(
+        0,
+        finalEddy ? "rgb(255 151 126 / 52%)" : "rgb(145 135 255 / 35%)"
+      );
+      glow.addColorStop(
+        1,
+        finalEddy ? "rgb(125 129 255 / 0%)" : "rgb(103 121 244 / 0%)"
+      );
       context.fillStyle = glow;
       context.beginPath();
-      context.arc(0, 0, eddy.radius * 2.2, 0, Math.PI * 2);
+      context.arc(0, 0, radius * 2.2, 0, Math.PI * 2);
       context.fill();
     }
     context.fillStyle = moonlit
-      ? "rgb(91 95 186 / 31%)"
+      ? finalEddy ? "rgb(50 48 109 / 62%)" : "rgb(91 95 186 / 31%)"
       : "rgb(54 184 184 / 20%)";
     context.beginPath();
-    context.arc(0, 0, eddy.radius, 0, Math.PI * 2);
+    context.arc(0, 0, radius, 0, Math.PI * 2);
     context.fill();
 
-    for (let ring = 0; ring < 3; ring += 1) {
-      const radius = eddy.radius * (0.38 + ring * 0.19);
+    for (let ring = 0; ring < (finalEddy ? 5 : 3); ring += 1) {
+      const ringRadius = radius * (finalEddy ? 0.28 + ring * 0.15 : 0.38 + ring * 0.19);
       const start = rotation + ring * 1.7;
       context.beginPath();
-      context.arc(0, 0, radius, start, start + Math.PI * 1.45);
+      context.arc(0, 0, ringRadius, start, start + Math.PI * 1.45);
       context.strokeStyle = ring === 2
-        ? moonlit ? "rgb(238 235 255 / 92%)" : "rgb(212 255 236 / 82%)"
+        ? moonlit ? "rgb(255 224 220 / 96%)" : "rgb(238 235 255 / 92%)"
         : moonlit ? "rgb(174 168 255 / 86%)" : "rgb(117 228 214 / 74%)";
-      context.lineWidth = ring === 2 ? 2 : 1.5;
+      context.lineWidth = finalEddy ? (ring === 2 ? 3 : 2) : ring === 2 ? 2 : 1.5;
       context.lineCap = "round";
       context.stroke();
     }
@@ -275,7 +325,7 @@ window.Tidepool.TideSystem = class TideSystem {
       ? "rgb(242 239 255 / 96%)"
       : "rgb(222 255 238 / 90%)";
     context.beginPath();
-    context.arc(0, 0, 2.5 + Math.sin(timeSeconds * 4) * 0.8, 0, Math.PI * 2);
+    context.arc(0, 0, (finalEddy ? 5 : 2.5) + Math.sin(timeSeconds * 4) * 0.8, 0, Math.PI * 2);
     context.fill();
     context.restore();
   }

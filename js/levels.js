@@ -105,6 +105,12 @@ function createLevel(
       }
     ];
   const tide = createTideFeatures(number, stationX, width, groundY, tideSettings);
+  if (presentation.eddies) {
+    tide.eddies = presentation.eddies.map((eddy, index) => ({
+      ...eddy,
+      id: eddy.id || `level-${number}-eddy-${index + 1}`
+    }));
+  }
   if (presentation.spools) {
     tide.spools = presentation.spools.map((spool, index) => ({
       id: spool.id || `level-${number}-spool-${index + 1}`,
@@ -122,6 +128,8 @@ function createLevel(
     objective: presentation.objective || "Complete the bobbin thread pattern.",
     tutorial: presentation.tutorial || null,
     completionOnBobbin: Boolean(presentation.completionOnBobbin),
+    completionTitle: presentation.completionTitle || null,
+    completionMessage: presentation.completionMessage || null,
     width,
     height,
     gravity: 1450,
@@ -349,22 +357,108 @@ window.Tidepool.levels = [
       { id: "level-4-single-spool", x: 688, y: 298, energyAmount: 24 }
     ]
   }),
-  createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"], {
-    energyCapacity: 150,
-    startingEnergy: 130,
+  createLevel(5, "The Final Eddy", 860, [
+    "B", "A", "A", "B", "B", "A", "B", "A",
+    "A", "B", "A", "B", "B", "A", "A", "B"
+  ], {
+    energyCapacity: 230,
+    startingEnergy: 190,
     energyPerWind: 10,
-    initialTemperature: 25,
+    initialTemperature: 28,
     maxTemperature: 100,
-    heatPerWind: 16,
-    heatPerSecond: 25,
-    coolPerSecond: 22,
-    overheatThreshold: 88,
-    recoveryTemperature: 48,
-    windInterval: 0.32
+    heatPerWind: 14,
+    heatPerSecond: 23,
+    coolPerSecond: 20,
+    overheatThreshold: 82,
+    recoveryTemperature: 44,
+    windInterval: 0.4
   }, {
-    currentSpeed: 104,
-    eddySpeed: 56,
-    pickupEnergy: 26
+    currentSpeed: 166,
+    eddySpeed: 92,
+    pickupEnergy: 30
+  }, {
+    theme: "the-final-eddy",
+    playerStart: { x: 82, y: 500 },
+    platforms: [
+      {
+        x: 190, y: 425, width: 82, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.7, warningDuration: 0.9, respawnAfter: 3.4
+      },
+      { x: 326, y: 346, width: 78, height: 18, kind: "rock-platform" },
+      {
+        x: 447, y: 406, width: 80, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.5, warningDuration: 0.9, respawnAfter: 3.2
+      },
+      { x: 574, y: 315, width: 76, height: 18, kind: "rock-platform" },
+      {
+        x: 691, y: 378, width: 78, height: 18, kind: "rock-platform",
+        disappearsAfter: 2.4, warningDuration: 0.85, respawnAfter: 3.1
+      },
+      { x: 818, y: 286, width: 82, height: 18, kind: "rock-platform" }
+    ],
+    obstacles: [
+      { x: 218, y: 474, width: 48, height: 26, kind: "rock" },
+      { x: 456, y: 472, width: 54, height: 28, kind: "rock" },
+      { x: 700, y: 472, width: 54, height: 28, kind: "rock" },
+      { x: 900, y: 470, width: 46, height: 30, kind: "rock" }
+    ],
+    objective: "CONQUER THE FINAL EDDY · WIND ALL 16 THREAD STEPS",
+    completionOnBobbin: true,
+    completionTitle: "The Final Eddy Conquered!",
+    completionMessage: "You mastered the fiercest tide and wound the final pattern. The whole coast glows in your wake!",
+    bobbinStations: [
+      {
+        id: "level-5-final-bobbin",
+        label: "Heart of the Final Eddy",
+        x: 860,
+        interactionRadius: 125,
+        targetPattern: [
+          "B", "A", "A", "B", "B", "A", "B", "A",
+          "A", "B", "A", "B", "B", "A", "A", "B"
+        ]
+      }
+    ],
+    eddies: [
+      {
+        id: "level-5-west-eddy",
+        x: 285,
+        y: 378,
+        radius: 25,
+        minX: 185,
+        maxX: 365,
+        direction: 1
+      },
+      {
+        id: "level-5-final-eddy",
+        x: 570,
+        y: 245,
+        radius: 43,
+        minX: 370,
+        maxX: 785,
+        minY: 170,
+        maxY: 350,
+        direction: -1,
+        movementModes: [
+          { duration: 4.5, xSpeed: 105, ySpeed: 0 },
+          { duration: 3.5, xSpeed: 0, ySpeed: 92 },
+          { duration: 4, xSpeed: 88, ySpeed: 72 }
+        ]
+      },
+      {
+        id: "level-5-east-eddy",
+        x: 790,
+        y: 365,
+        radius: 27,
+        minX: 700,
+        maxX: 870,
+        direction: -1
+      }
+    ],
+    spools: [
+      { id: "level-5-shore-spool", x: 110, y: 465, energyAmount: 30 },
+      { id: "level-5-high-spool-west", x: 292, y: 316, energyAmount: 30 },
+      { id: "level-5-high-spool-east", x: 797, y: 256, energyAmount: 30 }
+    ]
   })
 ];
 window.Tidepool.startingLevel = window.Tidepool.levels[0];
@@ -770,6 +864,7 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
   const eddyCrossing = level.theme === "eddy-crossing";
   const moonlitPools = level.theme === "moonlit-pools";
   const recedingTides = level.theme === "receding-tides";
+  const finalEddy = level.theme === "the-final-eddy";
   const horizonY = shelteredCove
     ? 138
     : eddyCrossing
@@ -778,7 +873,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? 128
         : recedingTides
           ? 124
-          : 0;
+          : finalEddy
+            ? 126
+            : 0;
   const sand = context.createLinearGradient(0, level.height * 0.68, 0, level.height);
   sand.addColorStop(
     0,
@@ -790,7 +887,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "#545d83"
           : recedingTides
             ? "#d4c29f"
-            : "#e5d3a5"
+            : finalEddy
+              ? "#777c88"
+              : "#e5d3a5"
   );
   sand.addColorStop(
     1,
@@ -802,7 +901,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "#303a64"
           : recedingTides
             ? "#938b7b"
-            : "#c4ae79"
+            : finalEddy
+              ? "#414c5b"
+              : "#c4ae79"
   );
   context.fillStyle = sand;
   context.fillRect(0, 0, level.width, level.height);
@@ -848,6 +949,29 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     context.fillRect(0, 0, level.width, horizonY);
     drawDistantIslets(context, horizonY);
     drawSun(context, level.width * 0.76, 63, 18);
+  } else if (finalEddy) {
+    const sky = context.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, "#111a32");
+    sky.addColorStop(0.52, "#593b5b");
+    sky.addColorStop(1, "#e07f6d");
+    context.fillStyle = sky;
+    context.fillRect(0, 0, level.width, horizonY);
+    drawDistantIslets(context, horizonY, true);
+    drawSun(context, level.width * 0.52, horizonY - 5, 23);
+    context.save();
+    context.globalAlpha = 0.22;
+    context.strokeStyle = "#f4b39a";
+    context.lineWidth = 12;
+    context.lineCap = "round";
+    for (let band = 0; band < 3; band += 1) {
+      const y = 31 + band * 18 + Math.sin(timeSeconds * 0.2 + band) * 4;
+      context.beginPath();
+      context.moveTo(90 + band * 70, y);
+      context.bezierCurveTo(260, y - 16, 410, y + 13, 566, y - 2);
+      context.bezierCurveTo(700, y - 14, 810, y + 10, 900, y - 3);
+      context.stroke();
+    }
+    context.restore();
   }
 
   const ocean = context.createLinearGradient(
@@ -866,7 +990,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "#1d2852"
           : recedingTides
             ? "#22516b"
-            : "#126080"
+            : finalEddy
+              ? "#122b4b"
+              : "#126080"
   );
   ocean.addColorStop(
     0.48,
@@ -878,7 +1004,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "#293d70"
           : recedingTides
             ? "#3d7e88"
-            : "#16849a"
+            : finalEddy
+              ? "#205c76"
+              : "#16849a"
   );
   ocean.addColorStop(
     1,
@@ -890,7 +1018,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "#3d5c82"
           : recedingTides
             ? "#83a092"
-            : "#42b7a8"
+            : finalEddy
+              ? "#57a79d"
+              : "#42b7a8"
   );
   context.fillStyle = ocean;
   context.beginPath();
@@ -915,10 +1045,12 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? 0.72
           : moonlitPools || recedingTides
             ? 0.79
-            : 0.38
+            : finalEddy
+              ? 0.52
+              : 0.38
     ),
     level.height * (
-      shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools ? 0.48 : 0.42
+      shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools || finalEddy ? 0.48 : 0.42
     ),
     12,
     level.width * (
@@ -928,10 +1060,12 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? 0.72
           : moonlitPools || recedingTides
             ? 0.79
-            : 0.38
+            : finalEddy
+              ? 0.52
+              : 0.38
     ),
     level.height * (
-      shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools ? 0.48 : 0.42
+      shelteredCove ? 0.48 : eddyCrossing ? 0.5 : moonlitPools || finalEddy ? 0.48 : 0.42
     ),
     level.width * 0.58
   );
@@ -945,7 +1079,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "rgb(168 174 255 / 27%)"
           : recedingTides
             ? "rgb(250 210 166 / 19%)"
-            : "rgb(146 235 207 / 17%)"
+            : finalEddy
+              ? "rgb(255 177 143 / 23%)"
+              : "rgb(146 235 207 / 17%)"
   );
   light.addColorStop(
     1,
@@ -953,7 +1089,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
       ? "rgb(168 174 255 / 0%)"
       : recedingTides
         ? "rgb(250 210 166 / 0%)"
-        : "rgb(146 235 207 / 0%)"
+        : finalEddy
+          ? "rgb(255 177 143 / 0%)"
+          : "rgb(146 235 207 / 0%)"
   );
   context.fillStyle = light;
   context.fillRect(
@@ -991,7 +1129,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
       ? `rgb(202 209 255 / ${0.1 + row * 0.01})`
       : recedingTides
         ? `rgb(220 240 235 / ${0.1 + row * 0.008})`
-        : `rgb(220 250 235 / ${0.08 + row * 0.008})`;
+        : finalEddy
+          ? `rgb(255 221 202 / ${0.12 + row * 0.01})`
+          : `rgb(220 250 235 / ${0.08 + row * 0.008})`;
     context.lineWidth = row % 2 === 0 ? 1.5 : 1;
     context.stroke();
   }
@@ -1028,6 +1168,24 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
 
   if (recedingTides) {
     drawRetreatingWater(context, level, timeSeconds);
+  } else if (finalEddy) {
+    context.save();
+    context.globalAlpha = 0.32;
+    context.strokeStyle = "#b8ecdf";
+    context.lineWidth = 2;
+    for (let band = 0; band < 7; band += 1) {
+      const y = 178 + band * 21;
+      const phase = timeSeconds * (0.32 + band * 0.025);
+      context.beginPath();
+      context.moveTo(0, y + Math.sin(phase) * 5);
+      context.bezierCurveTo(
+        level.width * 0.28, y - 9 + Math.cos(phase) * 7,
+        level.width * 0.66, y + 10 + Math.sin(phase) * 6,
+        level.width, y - 3
+      );
+      context.stroke();
+    }
+    context.restore();
   }
 
   if (shelteredCove) {
@@ -1068,7 +1226,7 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     if (platform.kind === "shelf") {
       drawShelf(context, platform);
     } else if (platform.kind === "rock-platform") {
-      drawRockPlatform(context, platform, moonlitPools, timeSeconds);
+      drawRockPlatform(context, platform, moonlitPools || finalEddy, timeSeconds);
     }
   });
   level.obstacles.forEach((obstacle) => drawRock(context, obstacle, moonlitPools));
@@ -1082,7 +1240,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
         ? "#e3e5ff"
         : recedingTides
           ? "#fff0d4"
-          : "rgb(239 255 239 / 90%)";
+          : finalEddy
+            ? "#fff0e7"
+            : "rgb(239 255 239 / 90%)";
   context.font = "600 17px 'Segoe UI', sans-serif";
   context.fillText(
     shelteredCove
@@ -1093,7 +1253,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "Moonlit Pools"
           : recedingTides
             ? "Receding Tides"
-            : "A new tide is gathering",
+            : finalEddy
+              ? "The Final Eddy"
+              : "A new tide is gathering",
     level.width / 2,
     level.height * 0.64
   );
@@ -1117,7 +1279,9 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
           ? "FOLLOW THE SILVER TIDE"
           : recedingTides
             ? "THE SHALLOWS ARE FALLING AWAY"
-            : "YOUR TIDEPOOL AWAITS",
+            : finalEddy
+              ? "ONE LAST THREAD AGAINST THE TEMPEST"
+              : "YOUR TIDEPOOL AWAITS",
     level.width / 2,
     level.height * 0.64 + 24
   );
