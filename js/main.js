@@ -37,8 +37,10 @@ const hudLevelLabel = document.querySelector("#hud-level-label");
 const levelObjective = document.querySelector("#level-objective");
 const levelList = document.querySelector("#level-list");
 const levelProgressStatus = document.querySelector("#level-progress-status");
-const soundToggle = document.querySelector("#sound-toggle");
-const soundLabel = document.querySelector("#sound-label");
+const musicToggle = document.querySelector("#music-toggle");
+const musicLabel = document.querySelector("#music-label");
+const effectsToggle = document.querySelector("#effects-toggle");
+const effectsLabel = document.querySelector("#effects-label");
 const bobbinLevelLabel = document.querySelector("#bobbin-level-label");
 const bobbinTitle = document.querySelector("#bobbin-title");
 const targetPattern = document.querySelector("#target-pattern");
@@ -59,6 +61,8 @@ const heldKeys = new Set();
 const bobbinSystem = new window.Tidepool.BobbinSystem();
 const tideSystem = new window.Tidepool.TideSystem();
 const platformSystem = new window.Tidepool.PlatformSystem();
+const audioPreferencesStorageKey = "tidepool-eddy-audio-v1";
+const audioSystem = new window.Tidepool.AudioSystem();
 const progressionStorageKey = "tidepool-eddy-progress-v1";
 const progression = {
   highestUnlockedLevel: 1,
@@ -88,12 +92,6 @@ const scoreState = {
 };
 let progressionStorageMessage =
   "Complete each level to unlock the next. Completed levels remain open to replay.";
-const sound = {
-  enabled: false,
-  context: null,
-  gain: null
-};
-
 const scene = {
   level: window.Tidepool.startingLevel,
   player: new window.Tidepool.Player(
@@ -107,6 +105,76 @@ const scene = {
 
 tideSystem.reset(scene.level);
 platformSystem.reset(scene.level);
+
+function loadAudioPreferences() {
+  try {
+    const savedPreferences = window.localStorage.getItem(audioPreferencesStorageKey);
+    if (!savedPreferences) {
+      return;
+    }
+
+    const preferences = JSON.parse(savedPreferences);
+    if (preferences && typeof preferences.musicEnabled === "boolean") {
+      audioSystem.musicEnabled = preferences.musicEnabled;
+    }
+    if (preferences && typeof preferences.effectsEnabled === "boolean") {
+      audioSystem.effectsEnabled = preferences.effectsEnabled;
+    }
+  } catch (error) {
+    console.error("Could not load audio preferences.", error);
+    gameStatus.textContent = "Audio preferences couldn't be loaded.";
+  }
+}
+
+function saveAudioPreferences() {
+  try {
+    window.localStorage.setItem(audioPreferencesStorageKey, JSON.stringify({
+      musicEnabled: audioSystem.musicEnabled,
+      effectsEnabled: audioSystem.effectsEnabled
+    }));
+  } catch (error) {
+    console.error("Could not save audio preferences.", error);
+    gameStatus.textContent = "Audio preferences couldn't be saved.";
+  }
+}
+
+function updateAudioControls() {
+  musicToggle.setAttribute("aria-pressed", String(audioSystem.musicEnabled));
+  musicLabel.textContent = `Music: ${audioSystem.musicEnabled ? "On" : "Off"}`;
+  effectsToggle.setAttribute("aria-pressed", String(audioSystem.effectsEnabled));
+  effectsLabel.textContent = `Effects: ${audioSystem.effectsEnabled ? "On" : "Off"}`;
+}
+
+function getAudioScene() {
+  return ["tutorial", "playing", "bobbin", "gameover", "level-complete"].includes(scene.mode)
+    ? "gameplay"
+    : "menu";
+}
+
+function unlockAudioForInteraction() {
+  try {
+    audioSystem.unlock(getAudioScene());
+    return true;
+  } catch (error) {
+    console.error("Could not initialize game audio.", error);
+    gameStatus.textContent = "Audio is unavailable in this browser.";
+    musicToggle.disabled = true;
+    effectsToggle.disabled = true;
+    return false;
+  }
+}
+
+function toggleMusic() {
+  audioSystem.setMusicEnabled(!audioSystem.musicEnabled);
+  updateAudioControls();
+  saveAudioPreferences();
+}
+
+function toggleEffects() {
+  audioSystem.setEffectsEnabled(!audioSystem.effectsEnabled);
+  updateAudioControls();
+  saveAudioPreferences();
+}
 
 function loadProgression() {
   let savedProgress;
@@ -549,6 +617,9 @@ function handleWindResult(result) {
     return;
   }
 
+  if (result.accepted) {
+    audioSystem.playWind();
+  }
   if (result.accepted && result.correct === false) {
     deductIncorrectPoints();
   } else if (result.accepted && result.correct && result.complete) {
@@ -593,6 +664,7 @@ function dismissTutorial() {
 function showLevelComplete() {
   const scoreResult = calculateLevelScore();
   updateCompletionScore(scoreResult);
+  audioSystem.playCompletion();
   clearWorldFeedback();
   scene.mode = "level-complete";
   heldKeys.clear();
@@ -674,6 +746,7 @@ function update(deltaSeconds) {
       showWorldFeedback("Swept by the tide! Keep moving.", "collision");
     } else if (event.type === "pickup") {
       awardSpoolPoints();
+      audioSystem.playPickup();
       updateSpoolMeters();
       showWorldFeedback(`Thread spool collected · +${event.energyRestored} energy`, "pickup");
     }
@@ -702,6 +775,7 @@ function showScreen(screen) {
   gameHud.hidden = true;
   gameFrame.classList.remove("is-playing");
   scene.mode = "menu";
+  audioSystem.setScene("menu");
   heldKeys.clear();
   scene.player.stop();
 }
@@ -728,6 +802,7 @@ function launchLevel(level) {
   platformSystem.reset(level);
   scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = level.tutorial ? "tutorial" : "playing";
+  audioSystem.setScene("gameplay");
   if (level.tutorial) {
     populateTutorial(level);
   }
@@ -789,55 +864,6 @@ function windThread() {
   handleWindResult(result);
 }
 
-function createAmbientSound() {
-  if (!window.AudioContext) {
-    soundLabel.textContent = "Sound unavailable";
-    soundToggle.disabled = true;
-    gameStatus.textContent = "This browser does not support ambient sound.";
-    return false;
-  }
-
-  sound.context = new window.AudioContext();
-  const buffer = sound.context.createBuffer(
-    1,
-    sound.context.sampleRate * 3,
-    sound.context.sampleRate
-  );
-  const samples = buffer.getChannelData(0);
-  for (let index = 0; index < samples.length; index += 1) {
-    samples[index] = Math.random() * 2 - 1;
-  }
-
-  const noise = sound.context.createBufferSource();
-  const filter = sound.context.createBiquadFilter();
-  sound.gain = sound.context.createGain();
-  noise.buffer = buffer;
-  noise.loop = true;
-  filter.type = "lowpass";
-  filter.frequency.value = 360;
-  sound.gain.gain.value = 0;
-  noise.connect(filter);
-  filter.connect(sound.gain);
-  sound.gain.connect(sound.context.destination);
-  noise.start();
-  return true;
-}
-
-function toggleSound() {
-  if (!sound.context && !createAmbientSound()) {
-    return;
-  }
-
-  sound.enabled = !sound.enabled;
-  sound.gain.gain.setTargetAtTime(
-    sound.enabled ? 0.035 : 0,
-    sound.context.currentTime,
-    0.35
-  );
-  soundToggle.setAttribute("aria-pressed", String(sound.enabled));
-  soundLabel.textContent = sound.enabled ? "Sound: On" : "Sound: Off";
-}
-
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -870,6 +896,12 @@ function gameLoop(timestamp) {
   window.requestAnimationFrame(gameLoop);
 }
 
+loadAudioPreferences();
+audioSystem.setPreferences({
+  musicEnabled: audioSystem.musicEnabled,
+  effectsEnabled: audioSystem.effectsEnabled
+});
+updateAudioControls();
 loadProgression();
 populateLevelList();
 document.querySelector("#start-game").addEventListener("click", () => {
@@ -895,7 +927,19 @@ document.querySelector("#exit-bobbin").addEventListener("click", exitBobbin);
 nodeAButton.addEventListener("click", () => selectBobbinNode("A"));
 nodeBButton.addEventListener("click", () => selectBobbinNode("B"));
 windButton.addEventListener("click", windThread);
-soundToggle.addEventListener("click", toggleSound);
+musicToggle.addEventListener("click", toggleMusic);
+effectsToggle.addEventListener("click", toggleEffects);
+
+document.addEventListener("click", (event) => {
+  const button = event.target instanceof Element
+    ? event.target.closest("button")
+    : null;
+  if (!button || button.disabled) {
+    return;
+  }
+  unlockAudioForInteraction();
+  audioSystem.playButton();
+}, true);
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
@@ -972,7 +1016,11 @@ window.addEventListener("keydown", (event) => {
   if (key === " " || key === "space" || key === "spacebar") {
     event.preventDefault();
     if (!event.repeat) {
+      const wasGrounded = scene.player.grounded;
       scene.player.jump();
+      if (wasGrounded && !scene.player.grounded) {
+        audioSystem.playJump();
+      }
     }
   }
 });

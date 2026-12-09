@@ -7,6 +7,7 @@
     <title>TIDEPOOL-EDDY</title>
     <link rel="stylesheet" href="style.css">
     <script src="js/physics.js" defer></script>
+    <script src="js/audio.js" defer></script>
     <script src="js/platforms.js" defer></script>
     <script src="js/player.js" defer></script>
     <script src="js/levels.js" defer></script>
@@ -52,14 +53,13 @@
                 <span class="button-mark" aria-hidden="true">i</span>
                 <span>Instructions</span>
               </button>
-              <button
-                class="menu-button menu-button-sound"
-                id="sound-toggle"
-                type="button"
-                aria-pressed="false"
-              >
+              <button class="menu-button menu-button-sound" id="music-toggle" type="button" aria-pressed="true">
                 <span class="button-mark" aria-hidden="true">♫</span>
-                <span id="sound-label">Sound: Off</span>
+                <span id="music-label">Music: On</span>
+              </button>
+              <button class="menu-button menu-button-sound" id="effects-toggle" type="button" aria-pressed="true">
+                <span class="button-mark" aria-hidden="true">♪</span>
+                <span id="effects-label">Effects: On</span>
               </button>
             </nav>
           </div>
