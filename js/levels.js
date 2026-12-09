@@ -5,12 +5,32 @@ window.Tidepool.startingLevel = {
   name: "First Light",
   width: 960,
   height: 540,
+  gravity: 1450,
   groundY: 500,
+  bounds: {
+    left: 0,
+    right: 960,
+    top: 0,
+    bottom: 540
+  },
   playerStart: {
     x: 480,
     y: 500
-  }
+  },
+  platforms: [
+    { x: 0, y: 500, width: 960, height: 40, kind: "ground" },
+    { x: 220, y: 425, width: 165, height: 17, kind: "shelf" },
+    { x: 545, y: 382, width: 145, height: 17, kind: "shelf" }
+  ],
+  obstacles: [
+    { x: 100, y: 472, width: 60, height: 28, kind: "rock" },
+    { x: 802, y: 458, width: 66, height: 42, kind: "rock" }
+  ]
 };
+window.Tidepool.startingLevel.colliders = [
+  ...window.Tidepool.startingLevel.platforms,
+  ...window.Tidepool.startingLevel.obstacles
+];
 window.Tidepool.levels = [window.Tidepool.startingLevel];
 
 function shorelineY(x, timeSeconds, height) {
@@ -26,6 +46,75 @@ function traceShoreline(context, level, timeSeconds, offset = 0) {
   for (let x = 12; x <= level.width; x += 12) {
     context.lineTo(x, shorelineY(x, timeSeconds, level.height) + offset);
   }
+}
+
+function drawShelf(context, shelf) {
+  const gradient = context.createLinearGradient(0, shelf.y, 0, shelf.y + shelf.height);
+  gradient.addColorStop(0, "#d5bc8a");
+  gradient.addColorStop(1, "#9d875f");
+  context.fillStyle = gradient;
+  context.strokeStyle = "#806f53";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(shelf.x, shelf.y + shelf.height);
+  context.lineTo(shelf.x + 2, shelf.y + 6);
+  context.quadraticCurveTo(shelf.x + 7, shelf.y, shelf.x + 16, shelf.y + 1);
+  context.lineTo(shelf.x + shelf.width - 15, shelf.y + 1);
+  context.quadraticCurveTo(
+    shelf.x + shelf.width - 4,
+    shelf.y,
+    shelf.x + shelf.width,
+    shelf.y + 7
+  );
+  context.lineTo(shelf.x + shelf.width - 3, shelf.y + shelf.height);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.strokeStyle = "rgb(255 242 205 / 72%)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(shelf.x + 10, shelf.y + 3);
+  context.lineTo(shelf.x + shelf.width - 12, shelf.y + 3);
+  context.stroke();
+}
+
+function drawRock(context, rock) {
+  context.fillStyle = "#a59068";
+  context.strokeStyle = "#78694f";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(rock.x, rock.y + rock.height);
+  context.lineTo(rock.x + 2, rock.y + rock.height * 0.48);
+  context.quadraticCurveTo(
+    rock.x + 4,
+    rock.y + 3,
+    rock.x + rock.width * 0.34,
+    rock.y + 2
+  );
+  context.quadraticCurveTo(
+    rock.x + rock.width * 0.67,
+    rock.y - 2,
+    rock.x + rock.width - 3,
+    rock.y + rock.height * 0.38
+  );
+  context.lineTo(rock.x + rock.width, rock.y + rock.height);
+  context.closePath();
+  context.fill();
+  context.stroke();
+
+  context.fillStyle = "rgb(232 213 169 / 42%)";
+  context.beginPath();
+  context.ellipse(
+    rock.x + rock.width * 0.34,
+    rock.y + rock.height * 0.37,
+    rock.width * 0.15,
+    2,
+    -0.2,
+    0,
+    Math.PI * 2
+  );
+  context.fill();
 }
 
 window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) {
@@ -99,6 +188,13 @@ window.Tidepool.drawLevel = function drawLevel(context, level, timeSeconds = 0) 
     context.ellipse(x, y, 2 + index % 3, 1 + index % 2, 0, 0, Math.PI * 2);
     context.fill();
   }
+
+  level.platforms.forEach((platform) => {
+    if (platform.kind === "shelf") {
+      drawShelf(context, platform);
+    }
+  });
+  level.obstacles.forEach((obstacle) => drawRock(context, obstacle));
 
   context.textAlign = "center";
   context.fillStyle = "rgb(239 255 239 / 90%)";

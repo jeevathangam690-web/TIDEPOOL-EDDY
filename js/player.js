@@ -5,6 +5,7 @@ window.Tidepool.Player = class Player {
     this.width = 66;
     this.height = 54;
     this.speed = 238;
+    this.jumpStrength = 515;
     this.facing = 1;
     this.animationTime = 0;
     this.reset(x, y);
@@ -33,7 +34,7 @@ window.Tidepool.Player = class Player {
       return;
     }
 
-    this.velocityY = -515;
+    this.velocityY = -this.jumpStrength;
     this.grounded = false;
   }
 
@@ -47,38 +48,16 @@ window.Tidepool.Player = class Player {
     const acceleration = direction === 0
       ? (this.grounded ? 1800 : 420)
       : (this.grounded ? 1650 : 1000);
-    const velocityDifference = targetVelocity - this.velocityX;
-    this.velocityX += Math.sign(velocityDifference)
-      * Math.min(Math.abs(velocityDifference), acceleration * deltaSeconds);
-
+    this.velocityX = window.Tidepool.Physics.approach(
+      this.velocityX,
+      targetVelocity,
+      acceleration * deltaSeconds
+    );
     if (direction === 0 && Math.abs(this.velocityX) < 3) {
       this.velocityX = 0;
     }
 
-    const halfWidth = this.width / 2;
-    this.x += this.velocityX * deltaSeconds;
-    if (this.x < halfWidth) {
-      this.x = halfWidth;
-      this.velocityX = Math.max(0, this.velocityX);
-    } else if (this.x > level.width - halfWidth) {
-      this.x = level.width - halfWidth;
-      this.velocityX = Math.min(0, this.velocityX);
-    }
-
-    this.velocityY += 1450 * deltaSeconds;
-    this.y += this.velocityY * deltaSeconds;
-    if (this.y >= level.groundY) {
-      this.y = level.groundY;
-      this.velocityY = 0;
-      this.grounded = true;
-    }
-
-    if (this.y - this.height < 0) {
-      this.y = this.height;
-      this.velocityY = Math.max(0, this.velocityY);
-    }
-
-    this.groundY = level.groundY;
+    window.Tidepool.Physics.moveAndCollide(this, deltaSeconds, level);
     this.animationTime += deltaSeconds * (this.grounded ? 1 : 0.45);
   }
 
