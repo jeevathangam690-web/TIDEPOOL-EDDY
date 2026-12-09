@@ -379,14 +379,68 @@
           </div>
         </section>
 
-        <section class="game-over-overlay" id="game-over-screen" aria-labelledby="game-over-title" hidden>
+        <section
+          class="game-over-overlay"
+          id="game-over-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="game-over-title"
+          aria-describedby="game-over-message"
+          hidden
+        >
           <div class="game-over-card">
             <p class="eyebrow">The spool has run dry</p>
             <h2 id="game-over-title">Game Over</h2>
-            <p id="game-over-message">There is no energy left to wind this pattern.</p>
+            <div class="game-over-reason">
+              <span>WHAT HAPPENED</span>
+              <p id="game-over-message">The spool ran out of energy before the pattern was complete.</p>
+            </div>
             <div class="game-over-actions">
-              <button class="wind-button" id="retry-level" type="button">Retry Level</button>
-              <button class="hud-menu-button" id="game-over-menu" type="button">Main menu</button>
+              <button class="wind-button" id="retry-level" type="button">Try Again</button>
+              <button class="hud-menu-button" id="game-over-menu" type="button">Return to Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="victory-overlay"
+          id="victory-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="victory-title"
+          aria-describedby="victory-message victory-congratulations"
+          hidden
+        >
+          <div class="victory-card">
+            <div class="victory-sparkles" aria-hidden="true">
+              <span>✦</span>
+              <span>★</span>
+              <span>✧</span>
+              <span>✦</span>
+              <span>★</span>
+            </div>
+            <p class="eyebrow">Every tide · every thread</p>
+            <div class="victory-emblem" aria-hidden="true">★</div>
+            <h2 id="victory-title">The Tide Is Yours!</h2>
+            <p class="victory-message" id="victory-message">
+              You mastered the fiercest tide and wound the final pattern. The whole coast glows in your wake!
+            </p>
+            <div class="victory-stats" aria-live="polite">
+              <p>
+                <strong id="victory-total-score">0</strong>
+                <span>Total score</span>
+              </p>
+              <p>
+                <strong id="victory-total-stars">0 / 15</strong>
+                <span>Total stars</span>
+              </p>
+            </div>
+            <p class="victory-congratulations" id="victory-congratulations">
+              Congratulations, tidekeeper. You brought all five tidepools to life!
+            </p>
+            <div class="victory-actions">
+              <button class="wind-button" id="victory-replay" type="button">Replay Level 5</button>
+              <button class="hud-menu-button" id="victory-menu" type="button">Return to Main Menu</button>
             </div>
           </div>
         </section>

@@ -21,6 +21,10 @@ const bobbinOverlay = document.querySelector("#bobbin-overlay");
 const gameHud = document.querySelector("#game-hud");
 const gameOverScreen = document.querySelector("#game-over-screen");
 const gameOverMessage = document.querySelector("#game-over-message");
+const victoryScreen = document.querySelector("#victory-screen");
+const victoryMessage = document.querySelector("#victory-message");
+const victoryTotalScore = document.querySelector("#victory-total-score");
+const victoryTotalStars = document.querySelector("#victory-total-stars");
 const pauseScreen = document.querySelector("#pause-screen");
 const levelCompleteScreen = document.querySelector("#level-complete-screen");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
@@ -149,7 +153,7 @@ function updateAudioControls() {
 
 function getAudioScene() {
   const mode = scene.mode === "paused" ? scene.pausedMode : scene.mode;
-  return ["tutorial", "playing", "bobbin", "gameover", "level-complete"].includes(mode)
+  return ["tutorial", "playing", "bobbin", "gameover", "level-complete", "victory"].includes(mode)
     ? "gameplay"
     : "menu";
 }
@@ -353,10 +357,10 @@ function calculateLevelScore() {
   const isNewHighScore = !previousBest || scoreState.levelScore > previousBest.score;
   const record = {
     score: Math.max(scoreState.levelScore, previousBest ? previousBest.score : 0),
-    stars: isNewHighScore ? stars : previousBest.stars,
+    stars: Math.max(stars, previousBest ? previousBest.stars : 0),
     timeSeconds: isNewHighScore ? elapsedSeconds : previousBest.timeSeconds
   };
-  if (isNewHighScore) {
+  if (isNewHighScore || !previousBest || stars > previousBest.stars) {
     scoreState.highScores[scene.level.number] = record;
   }
   refreshTotalScore();
@@ -391,6 +395,19 @@ function updateCompletionScore(result) {
   ];
   completionRewards.textContent =
     `${result.isNewHighScore ? "NEW LEVEL HIGH SCORE · " : ""}${rewards.join(" · ")}`;
+}
+
+function updateVictoryScore() {
+  const maximumStars = window.Tidepool.levels.length * 3;
+  const totalStars = Math.min(
+    maximumStars,
+    Object.values(scoreState.highScores).reduce((total, record) => total + record.stars, 0)
+  );
+  victoryTotalScore.textContent = String(scoreState.totalScore);
+  victoryTotalStars.textContent = `${totalStars} / ${maximumStars}`;
+  victoryTotalStars.setAttribute("aria-label", `${totalStars} of ${maximumStars} stars earned`);
+  victoryMessage.textContent = scene.level.completionMessage
+    || "You mastered the final tide and wound every pattern. The whole coast glows in your wake!";
 }
 
 function updateLevelProgress(level) {
@@ -596,7 +613,7 @@ function areAllBobbinStationsComplete(level) {
   );
 }
 
-function triggerGameOver() {
+function triggerGameOver(reason) {
   clearWorldFeedback();
   scene.mode = "gameover";
   scene.pausedMode = null;
@@ -605,10 +622,10 @@ function triggerGameOver() {
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
   pauseScreen.hidden = true;
+  victoryScreen.hidden = true;
   levelCompleteScreen.hidden = true;
   gameHud.hidden = true;
-  gameOverMessage.textContent =
-    `The ${scene.level.name} spool has run out of energy. Retry to start with a fresh spool.`;
+  gameOverMessage.textContent = reason;
   gameOverScreen.hidden = false;
   gameStatus.textContent = "Game over · Spool energy depleted.";
 }
@@ -618,7 +635,7 @@ function handleWindResult(result) {
     return;
   }
   if (result.gameOver) {
-    triggerGameOver();
+    triggerGameOver("The spool ran out of energy before the bobbin pattern was complete.");
     return;
   }
 
@@ -671,7 +688,8 @@ function showLevelComplete() {
   updateCompletionScore(scoreResult);
   audioSystem.playCompletion();
   clearWorldFeedback();
-  scene.mode = "level-complete";
+  const isVictory = scene.level.number === window.Tidepool.levels.length;
+  scene.mode = isVictory ? "victory" : "level-complete";
   scene.pausedMode = null;
   heldKeys.clear();
   bobbinSystem.exit();
@@ -679,7 +697,16 @@ function showLevelComplete() {
   levelTutorial.hidden = true;
   bobbinOverlay.hidden = true;
   pauseScreen.hidden = true;
+  gameOverScreen.hidden = true;
   gameHud.hidden = true;
+  levelCompleteScreen.hidden = isVictory;
+  victoryScreen.hidden = !isVictory;
+  if (isVictory) {
+    updateVictoryScore();
+    gameStatus.textContent = "Victory · The tide is yours!";
+    return;
+  }
+
   levelCompleteTitle.textContent = scene.level.completionTitle
     || `Level ${scene.level.number} Completed`;
   levelCompleteMessage.textContent = scene.level.completionMessage
@@ -745,7 +772,7 @@ function render(timeSeconds) {
 }
 
 function update(deltaSeconds) {
-  if (scene.mode === "paused") {
+  if (["paused", "gameover", "victory"].includes(scene.mode)) {
     return;
   }
 
@@ -807,6 +834,7 @@ function showScreen(screen) {
   pauseScreen.hidden = true;
   scene.pausedMode = null;
   gameOverScreen.hidden = true;
+  victoryScreen.hidden = true;
   levelCompleteScreen.hidden = true;
   screens.forEach((item) => {
     item.hidden = item !== screen;
@@ -838,6 +866,7 @@ function launchLevel(level) {
   bobbinOverlay.hidden = true;
   pauseScreen.hidden = true;
   gameOverScreen.hidden = true;
+  victoryScreen.hidden = true;
   heldKeys.clear();
   scene.level = level;
   resetLevelScore();
@@ -859,7 +888,7 @@ function launchLevel(level) {
   gameStatus.textContent = `Level ${String(level.number).padStart(2, "0")} · ${level.name}`;
   updateSpoolMeters();
   if (bobbinSystem.getSpoolStatus().energy <= 0) {
-    triggerGameOver();
+    triggerGameOver("This level started with no spool energy available.");
   }
 }
 
@@ -973,6 +1002,10 @@ document.querySelector("#retry-level").addEventListener("click", () => {
   launchLevel(scene.level);
 });
 document.querySelector("#game-over-menu").addEventListener("click", returnToMenu);
+document.querySelector("#victory-replay").addEventListener("click", () => {
+  launchLevel(scene.level);
+});
+document.querySelector("#victory-menu").addEventListener("click", returnToMenu);
 document.querySelector("#exit-bobbin").addEventListener("click", exitBobbin);
 nodeAButton.addEventListener("click", () => selectBobbinNode("A"));
 nodeBButton.addEventListener("click", () => selectBobbinNode("B"));
