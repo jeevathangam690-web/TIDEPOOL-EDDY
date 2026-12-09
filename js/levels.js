@@ -1,37 +1,52 @@
 window.Tidepool = window.Tidepool || {};
 
-window.Tidepool.startingLevel = {
-  number: 1,
-  name: "First Light",
-  width: 960,
-  height: 540,
-  gravity: 1450,
-  groundY: 500,
-  bounds: {
-    left: 0,
-    right: 960,
-    top: 0,
-    bottom: 540
-  },
-  playerStart: {
-    x: 480,
-    y: 500
-  },
-  platforms: [
-    { x: 0, y: 500, width: 960, height: 40, kind: "ground" },
+function createLevel(number, name, stationX, targetPattern) {
+  const width = 960;
+  const height = 540;
+  const groundY = 500;
+  const platforms = [
+    { x: 0, y: groundY, width, height: height - groundY, kind: "ground" },
     { x: 220, y: 425, width: 165, height: 17, kind: "shelf" },
     { x: 545, y: 382, width: 145, height: 17, kind: "shelf" }
-  ],
-  obstacles: [
+  ];
+  const obstacles = [
     { x: 100, y: 472, width: 60, height: 28, kind: "rock" },
     { x: 802, y: 458, width: 66, height: 42, kind: "rock" }
-  ]
-};
-window.Tidepool.startingLevel.colliders = [
-  ...window.Tidepool.startingLevel.platforms,
-  ...window.Tidepool.startingLevel.obstacles
+  ];
+
+  return {
+    number,
+    name,
+    width,
+    height,
+    gravity: 1450,
+    groundY,
+    bounds: { left: 0, right: width, top: 0, bottom: height },
+    playerStart: { x: 480, y: groundY },
+    platforms,
+    obstacles,
+    colliders: [...platforms, ...obstacles],
+    bobbinStations: [
+      {
+        id: `level-${number}-bobbin`,
+        label: "Tidepool Bobbin",
+        x: stationX,
+        y: groundY,
+        interactionRadius: 115,
+        targetPattern
+      }
+    ]
+  };
+}
+
+window.Tidepool.levels = [
+  createLevel(1, "First Light", 560, ["B", "A", "B", "A"]),
+  createLevel(2, "Shellsong Cove", 395, ["A", "B", "A", "A", "B"]),
+  createLevel(3, "Kelp Garden", 565, ["B", "B", "A", "B", "A", "A"]),
+  createLevel(4, "Moonlit Inlet", 415, ["A", "A", "B", "A", "B", "B"]),
+  createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"])
 ];
-window.Tidepool.levels = [window.Tidepool.startingLevel];
+window.Tidepool.startingLevel = window.Tidepool.levels[0];
 
 function shorelineY(x, timeSeconds, height) {
   const progress = x / 960;

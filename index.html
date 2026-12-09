@@ -9,6 +9,7 @@
     <script src="js/physics.js" defer></script>
     <script src="js/player.js" defer></script>
     <script src="js/levels.js" defer></script>
+    <script src="js/bobbins.js" defer></script>
     <script src="js/main.js" defer></script>
   </head>
   <body>
@@ -67,14 +68,7 @@
             <p class="eyebrow">Choose your shoreline</p>
             <h2 id="level-title">Level Selection</h2>
             <p class="sub-screen-description">A quiet place to begin.</p>
-            <button class="level-card" id="play-level-one" type="button">
-              <span class="level-number">01</span>
-              <span class="level-card-copy">
-                <strong>First Light</strong>
-                <span>The tidepool</span>
-              </span>
-              <span class="level-arrow" aria-hidden="true">→</span>
-            </button>
+            <div class="level-list" id="level-list" aria-label="Available levels"></div>
             <button class="back-button" id="back-from-levels" type="button">
               <span aria-hidden="true">←</span> Back to menu
             </button>
@@ -91,7 +85,7 @@
             <p class="eyebrow">A moment before you wander</p>
             <h2 id="instructions-title">The shore is yours.</h2>
             <p class="sub-screen-description">
-              Run along the shore, leap over rocks, and hop between tide-worn shelves.
+              Run along the shore, leap over rocks, and wind each bobbin's target pattern.
             </p>
             <div class="control-guide">
               <div class="control-keys" aria-label="Left and right arrow keys or A and D">
@@ -99,19 +93,103 @@
                 <span>or</span>
                 <kbd>A</kbd><kbd>D</kbd>
               </div>
-              <p>Move left and right</p>
+              <p>Move / choose anchor</p>
               <div class="control-keys">
                 <kbd>SPACE</kbd>
               </div>
-              <p>Jump</p>
+              <p>Jump / wind thread</p>
+              <div class="control-keys">
+                <kbd>E</kbd>
+              </div>
+              <p>Enter a nearby bobbin station</p>
               <div class="control-keys">
                 <kbd>ESC</kbd>
               </div>
-              <p>Return to the main menu</p>
+              <p>Leave a station / return to menu</p>
             </div>
             <button class="back-button" id="back-from-instructions" type="button">
               <span aria-hidden="true">←</span> Back to menu
             </button>
+          </div>
+        </section>
+
+        <section
+          class="bobbin-overlay"
+          id="bobbin-overlay"
+          aria-labelledby="bobbin-title"
+          hidden
+        >
+          <div class="bobbin-panel">
+            <div class="bobbin-panel-heading">
+              <div>
+                <p class="eyebrow" id="bobbin-level-label">LEVEL 01 · FIRST LIGHT</p>
+                <h2 id="bobbin-title">Wind the pattern</h2>
+              </div>
+              <button class="bobbin-exit" id="exit-bobbin" type="button" aria-label="Exit bobbin station">
+                <span aria-hidden="true">×</span>
+                <small>ESC</small>
+              </button>
+            </div>
+
+            <p class="bobbin-description">Follow the target from anchor to anchor.</p>
+            <div class="target-pattern">
+              <p class="pattern-label">TARGET THREAD</p>
+              <div class="pattern-list" id="target-pattern" aria-label="Target thread pattern"></div>
+            </div>
+
+            <svg
+              class="thread-preview"
+              viewBox="0 0 300 72"
+              role="img"
+              aria-label="Thread connections between anchor nodes"
+            >
+              <path class="thread-spool" d="M75 36 H225"></path>
+              <g id="thread-lines"></g>
+              <circle class="preview-node" id="preview-node-a" cx="70" cy="36" r="8"></circle>
+              <circle class="preview-node" id="preview-node-b" cx="230" cy="36" r="8"></circle>
+              <text class="preview-node-label" x="70" y="65">A</text>
+              <text class="preview-node-label" x="230" y="65">B</text>
+            </svg>
+
+            <div class="node-selectors" aria-label="Choose an anchor node">
+              <button class="node-select" id="select-node-a" type="button" aria-pressed="false">
+                <span class="node-chip">A</span> Node A
+              </button>
+              <button class="node-select" id="select-node-b" type="button" aria-pressed="false">
+                <span class="node-chip">B</span> Node B
+              </button>
+            </div>
+
+            <div class="winding-progress">
+              <div class="progress-heading">
+                <span>WINDING PROGRESS</span>
+                <span id="progress-count">0 / 4</span>
+              </div>
+              <div
+                class="progress-track"
+                id="progress-track"
+                role="progressbar"
+                aria-label="Bobbin winding progress"
+                aria-valuemin="0"
+                aria-valuemax="4"
+                aria-valuenow="0"
+              >
+                <span id="progress-fill"></span>
+              </div>
+            </div>
+
+            <div class="connection-counts" aria-label="Connection totals">
+              <span class="correct-count">Correct <strong id="correct-count">0</strong></span>
+              <span class="incorrect-count">Tangles <strong id="incorrect-count">0</strong></span>
+            </div>
+
+            <p class="bobbin-feedback" id="bobbin-feedback" role="status" aria-live="polite"></p>
+            <div class="bobbin-actions">
+              <span class="bobbin-controls">A / D or ← / → choose <span>·</span> SPACE winds</span>
+              <button class="wind-button" id="wind-thread" type="button">
+                Wind Thread <kbd>SPACE</kbd>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -120,7 +198,7 @@
             <p class="hud-level"><span class="status-dot"></span> LEVEL 01 <span>·</span> FIRST LIGHT</p>
             <button class="hud-menu-button" id="return-to-menu" type="button">Main menu</button>
           </div>
-          <p class="hud-hint">← → / A D MOVE <span>·</span> SPACE JUMP <span>·</span> ESC MENU</p>
+          <p class="hud-hint">← → / A D MOVE <span>·</span> SPACE JUMP <span>·</span> E BOBBIN</p>
         </section>
       </section>
 

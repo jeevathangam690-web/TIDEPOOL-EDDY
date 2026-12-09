@@ -13,13 +13,30 @@ if (!context) {
 const mainMenu = document.querySelector("#main-menu");
 const levelScreen = document.querySelector("#level-screen");
 const instructionsScreen = document.querySelector("#instructions-screen");
+const bobbinOverlay = document.querySelector("#bobbin-overlay");
 const gameHud = document.querySelector("#game-hud");
 const gameFrame = document.querySelector(".game-frame");
 const gameStatus = document.querySelector("#game-status");
+const levelList = document.querySelector("#level-list");
 const soundToggle = document.querySelector("#sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
+const bobbinLevelLabel = document.querySelector("#bobbin-level-label");
+const targetPattern = document.querySelector("#target-pattern");
+const threadLines = document.querySelector("#thread-lines");
+const progressCount = document.querySelector("#progress-count");
+const progressTrack = document.querySelector("#progress-track");
+const progressFill = document.querySelector("#progress-fill");
+const correctCount = document.querySelector("#correct-count");
+const incorrectCount = document.querySelector("#incorrect-count");
+const bobbinFeedback = document.querySelector("#bobbin-feedback");
+const nodeAButton = document.querySelector("#select-node-a");
+const nodeBButton = document.querySelector("#select-node-b");
+const previewNodeA = document.querySelector("#preview-node-a");
+const previewNodeB = document.querySelector("#preview-node-b");
+const windButton = document.querySelector("#wind-thread");
 const screens = [mainMenu, levelScreen, instructionsScreen];
 const heldKeys = new Set();
+const bobbinSystem = new window.Tidepool.BobbinSystem();
 const sound = {
   enabled: false,
   context: null,
@@ -36,8 +53,109 @@ const scene = {
   mode: "menu"
 };
 
+function populateLevelList() {
+  for (const level of window.Tidepool.levels) {
+    const button = document.createElement("button");
+    const number = document.createElement("span");
+    const copy = document.createElement("span");
+    const name = document.createElement("strong");
+    const detail = document.createElement("span");
+    const arrow = document.createElement("span");
+
+    button.className = "level-card";
+    button.type = "button";
+    button.setAttribute("aria-label", `Play Level ${level.number}: ${level.name}`);
+    number.className = "level-number";
+    number.textContent = String(level.number).padStart(2, "0");
+    copy.className = "level-card-copy";
+    name.textContent = level.name;
+    detail.textContent = `Thread pattern · ${level.bobbinStations[0].targetPattern.length} steps`;
+    arrow.className = "level-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "→";
+    copy.append(name, detail);
+    button.append(number, copy, arrow);
+    button.addEventListener("click", () => launchLevel(level));
+    levelList.append(button);
+  }
+}
+
+function updateThreadPreview(connections) {
+  threadLines.replaceChildren();
+  connections.slice(-20).forEach((connection, index) => {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const offset = (index % 5 - 2) * 3;
+    const startX = connection.from === "A" ? 70 : 230;
+    const endX = connection.to === "A" ? 70 : 230;
+    let pathData;
+
+    if (connection.from === connection.to) {
+      const direction = connection.from === "A" ? -1 : 1;
+      pathData = `M ${startX} 36 C ${startX + direction * 34} ${10 - offset}, ${startX + direction * 38} ${61 + offset}, ${startX} 36`;
+    } else {
+      pathData = `M ${startX} 36 C ${startX} ${20 - offset}, ${endX} ${20 - offset}, ${endX} 36`;
+    }
+
+    path.setAttribute("d", pathData);
+    path.setAttribute("class", `thread-line ${connection.correct ? "is-correct" : "is-incorrect"}`);
+    threadLines.append(path);
+  });
+}
+
+function updateBobbinPanel() {
+  const session = bobbinSystem.session;
+  if (!session) {
+    return;
+  }
+
+  const { level, station, state } = session;
+  const patternLength = station.targetPattern.length;
+  bobbinLevelLabel.textContent = `LEVEL ${String(level.number).padStart(2, "0")} · ${level.name.toUpperCase()}`;
+  targetPattern.replaceChildren();
+  station.targetPattern.forEach((node, index) => {
+    const step = document.createElement("span");
+    const number = document.createElement("small");
+    const anchor = document.createElement("strong");
+    step.className = "pattern-step";
+    if (index < state.progress) {
+      step.classList.add("is-complete");
+    } else if (index === state.progress && !state.completed) {
+      step.classList.add("is-current");
+    }
+    number.textContent = String(index + 1).padStart(2, "0");
+    anchor.textContent = node;
+    step.setAttribute("aria-label", `Step ${index + 1}: Node ${node}`);
+    step.append(number, anchor);
+    targetPattern.append(step);
+  });
+
+  updateThreadPreview(state.connections);
+  progressCount.textContent = `${state.progress} / ${patternLength}`;
+  progressTrack.setAttribute("aria-valuemax", String(patternLength));
+  progressTrack.setAttribute("aria-valuenow", String(state.progress));
+  progressFill.style.width = `${(state.progress / patternLength) * 100}%`;
+  correctCount.textContent = String(state.correctCount);
+  incorrectCount.textContent = String(state.incorrectCount);
+  bobbinFeedback.textContent = state.feedback;
+  bobbinFeedback.className = `bobbin-feedback is-${state.feedbackType}`;
+  nodeAButton.setAttribute("aria-pressed", String(state.selectedNode === "A"));
+  nodeBButton.setAttribute("aria-pressed", String(state.selectedNode === "B"));
+  previewNodeA.classList.toggle("is-selected", state.selectedNode === "A");
+  previewNodeB.classList.toggle("is-selected", state.selectedNode === "B");
+  previewNodeA.classList.toggle("is-current", state.currentNode === "A");
+  previewNodeB.classList.toggle("is-current", state.currentNode === "B");
+  windButton.disabled = state.completed;
+}
+
 function render(timeSeconds) {
   window.Tidepool.drawLevel(context, scene.level, timeSeconds);
+  bobbinSystem.draw(
+    context,
+    scene.level,
+    scene.player,
+    timeSeconds,
+    scene.mode === "playing"
+  );
   scene.player.draw(context, timeSeconds);
 }
 
@@ -53,6 +171,8 @@ function update(deltaSeconds) {
 }
 
 function showScreen(screen) {
+  bobbinSystem.exit();
+  bobbinOverlay.hidden = true;
   screens.forEach((item) => {
     item.hidden = item !== screen;
   });
@@ -64,6 +184,8 @@ function showScreen(screen) {
 }
 
 function launchLevel(level) {
+  bobbinSystem.exit();
+  bobbinOverlay.hidden = true;
   scene.level = level;
   scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = "playing";
@@ -78,6 +200,47 @@ function launchLevel(level) {
 function returnToMenu() {
   showScreen(mainMenu);
   gameStatus.textContent = "A small world, ready when you are · 01 / 01";
+}
+
+function enterBobbin() {
+  const session = bobbinSystem.enter(scene.level, scene.player);
+  if (!session) {
+    gameStatus.textContent = "Move closer to a bobbin station, then press E.";
+    return;
+  }
+
+  scene.mode = "bobbin";
+  heldKeys.clear();
+  gameHud.hidden = true;
+  bobbinOverlay.hidden = false;
+  gameStatus.textContent = `Winding station · Level ${String(scene.level.number).padStart(2, "0")}`;
+  updateBobbinPanel();
+}
+
+function exitBobbin() {
+  bobbinSystem.exit();
+  bobbinOverlay.hidden = true;
+  gameHud.hidden = false;
+  scene.mode = "playing";
+  heldKeys.clear();
+  gameStatus.textContent = "Station closed · Press E near a bobbin to continue.";
+}
+
+function selectBobbinNode(node) {
+  if (bobbinSystem.selectNode(node)) {
+    updateBobbinPanel();
+  }
+}
+
+function windThread() {
+  const result = bobbinSystem.wind();
+  if (!result) {
+    return;
+  }
+  updateBobbinPanel();
+  if (result.complete) {
+    gameStatus.textContent = "Bobbin pattern complete!";
+  }
 }
 
 function createAmbientSound() {
@@ -161,14 +324,12 @@ function gameLoop(timestamp) {
   window.requestAnimationFrame(gameLoop);
 }
 
+populateLevelList();
 document.querySelector("#start-game").addEventListener("click", () => {
   launchLevel(window.Tidepool.levels[0]);
 });
 document.querySelector("#open-levels").addEventListener("click", () => {
   showScreen(levelScreen);
-});
-document.querySelector("#play-level-one").addEventListener("click", () => {
-  launchLevel(window.Tidepool.levels[0]);
 });
 document.querySelector("#back-from-levels").addEventListener("click", returnToMenu);
 document.querySelector("#open-instructions").addEventListener("click", () => {
@@ -176,16 +337,61 @@ document.querySelector("#open-instructions").addEventListener("click", () => {
 });
 document.querySelector("#back-from-instructions").addEventListener("click", returnToMenu);
 document.querySelector("#return-to-menu").addEventListener("click", returnToMenu);
+document.querySelector("#exit-bobbin").addEventListener("click", exitBobbin);
+nodeAButton.addEventListener("click", () => selectBobbinNode("A"));
+nodeBButton.addEventListener("click", () => selectBobbinNode("B"));
+windButton.addEventListener("click", windThread);
 soundToggle.addEventListener("click", toggleSound);
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+
+  if (scene.mode === "bobbin") {
+    if (key === "escape") {
+      event.preventDefault();
+      exitBobbin();
+      return;
+    }
+    if (key === "e") {
+      event.preventDefault();
+      if (!event.repeat) {
+        exitBobbin();
+      }
+      return;
+    }
+    if (key === "arrowleft" || key === "a") {
+      event.preventDefault();
+      selectBobbinNode("A");
+      return;
+    }
+    if (key === "arrowright" || key === "d") {
+      event.preventDefault();
+      selectBobbinNode("B");
+      return;
+    }
+    if (key === " " || key === "space" || key === "spacebar") {
+      event.preventDefault();
+      if (!event.repeat) {
+        windThread();
+      }
+    }
+    return;
+  }
+
   if (scene.mode !== "playing") {
     return;
   }
 
   if (key === "escape") {
     returnToMenu();
+    return;
+  }
+
+  if (key === "e") {
+    event.preventDefault();
+    if (!event.repeat) {
+      enterBobbin();
+    }
     return;
   }
 
