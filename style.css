@@ -856,6 +856,33 @@ kbd {
   color: var(--sand);
 }
 
+.hud-score {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 5px 12px;
+  padding: 7px 10px;
+  border: 1px solid rgb(217 237 207 / 16%);
+  border-radius: 8px;
+  background: rgb(3 27 36 / 48%);
+  backdrop-filter: blur(8px);
+}
+
+.hud-score p {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  color: rgb(228 240 227 / 70%);
+  font-family: Consolas, monospace;
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
+.hud-score strong {
+  color: var(--soft-white);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
 .hud-menu-button {
   padding: 8px 12px;
   border: 1px solid rgb(245 248 234 / 34%);
@@ -1132,6 +1159,51 @@ kbd {
 
 .level-complete-card > p:not(.eyebrow) {
   margin-bottom: 21px;
+}
+
+.completion-score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 15px;
+  border: 1px solid rgb(217 237 207 / 18%);
+  border-radius: 11px;
+  background: rgb(3 27 36 / 36%);
+}
+
+.completion-stars {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #f1d18d;
+  font-size: 25px;
+  letter-spacing: 0.16em;
+  text-shadow: 0 0 18px rgb(241 209 141 / 30%);
+}
+
+.completion-score > p:not(.completion-stars):not(.completion-rewards) {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: rgb(228 240 227 / 66%);
+  font-family: Consolas, monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.completion-score > p strong {
+  color: var(--soft-white);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.completion-rewards {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: #c6f0dc;
+  font-size: 10px;
+  line-height: 1.6;
 }
 
 .level-complete-actions {
@@ -1526,9 +1598,24 @@ kbd {
     grid-row: 1;
   }
 
+  .hud-score {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 5px 7px;
+  }
+
+  .hud-score p {
+    font-size: 6px;
+  }
+
+  .hud-score strong {
+    font-size: 10px;
+  }
+
   .hud-meters {
     grid-column: 1 / -1;
-    grid-row: 2;
+    grid-row: 3;
     width: 100%;
     flex: none;
     gap: 6px 9px;

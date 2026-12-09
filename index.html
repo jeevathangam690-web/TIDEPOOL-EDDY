@@ -271,6 +271,10 @@
               <span class="status-dot"></span>
               <span id="hud-level-label">LEVEL 01 · FIRST LIGHT</span>
             </p>
+            <div class="hud-score" aria-label="Player score">
+              <p>LEVEL SCORE <strong id="hud-level-score">0</strong></p>
+              <p>TOTAL SCORE <strong id="hud-total-score">0</strong></p>
+            </div>
             <div class="resource-meters hud-meters" data-spool-display aria-label="Spool energy and temperature">
               <div class="resource-meter energy-meter">
                 <div class="meter-heading">
@@ -324,7 +328,7 @@
           role="dialog"
           aria-modal="true"
           aria-labelledby="level-complete-title"
-          aria-describedby="level-complete-message"
+          aria-describedby="level-complete-message level-score-summary"
           hidden
         >
           <div class="level-complete-card">
@@ -333,6 +337,13 @@
             <p id="level-complete-message">
               The cove is calm, and your first bobbin is complete.
             </p>
+            <div class="completion-score" id="level-score-summary" aria-live="polite">
+              <p class="completion-stars" id="completion-stars" aria-label="0 stars">☆☆☆</p>
+              <p><span>Level score</span><strong id="completion-level-score">0</strong></p>
+              <p><span>Total score</span><strong id="completion-total-score">0</strong></p>
+              <p><span>Level best</span><strong id="completion-high-score">0</strong></p>
+              <p class="completion-rewards" id="completion-rewards"></p>
+            </div>
             <div class="level-complete-actions">
               <button class="wind-button" id="continue-level" type="button">
                 Continue Exploring

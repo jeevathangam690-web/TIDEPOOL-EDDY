@@ -158,6 +158,9 @@ window.Tidepool.BobbinSystem = class BobbinSystem {
     this.session = null;
     this.level = level;
     this.spool = new window.Tidepool.SpoolMeter(level.spoolSettings);
+    level.bobbinStations.forEach((station) => {
+      delete station.progressState;
+    });
   }
 
   getSpoolStatus() {

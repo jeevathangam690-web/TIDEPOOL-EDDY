@@ -24,6 +24,13 @@ const gameOverMessage = document.querySelector("#game-over-message");
 const levelCompleteScreen = document.querySelector("#level-complete-screen");
 const levelCompleteTitle = document.querySelector("#level-complete-title");
 const levelCompleteMessage = document.querySelector("#level-complete-message");
+const hudLevelScore = document.querySelector("#hud-level-score");
+const hudTotalScore = document.querySelector("#hud-total-score");
+const completionStars = document.querySelector("#completion-stars");
+const completionLevelScore = document.querySelector("#completion-level-score");
+const completionTotalScore = document.querySelector("#completion-total-score");
+const completionHighScore = document.querySelector("#completion-high-score");
+const completionRewards = document.querySelector("#completion-rewards");
 const gameFrame = document.querySelector(".game-frame");
 const gameStatus = document.querySelector("#game-status");
 const hudLevelLabel = document.querySelector("#hud-level-label");
@@ -56,6 +63,28 @@ const progressionStorageKey = "tidepool-eddy-progress-v1";
 const progression = {
   highestUnlockedLevel: 1,
   completedLevels: new Set()
+};
+const scoreRules = {
+  patternComplete: 250,
+  spoolCollected: 100,
+  incorrectConnection: 25,
+  speedPointsPerSecond: 2,
+  speedTargetBaseSeconds: 120,
+  speedTargetPerStepSeconds: 10
+};
+const scoreState = {
+  levelScore: 0,
+  totalScore: 0,
+  patternPoints: 0,
+  spoolPoints: 0,
+  speedPoints: 0,
+  penaltyPoints: 0,
+  completedPatterns: 0,
+  incorrectConnections: 0,
+  startedAt: 0,
+  finalized: false,
+  highScores: {},
+  result: null
 };
 let progressionStorageMessage =
   "Complete each level to unlock the next. Completed levels remain open to replay.";
@@ -119,13 +148,39 @@ function loadProgression() {
       }
     });
   }
+  if (savedProgress.highScores && typeof savedProgress.highScores === "object") {
+    Object.entries(savedProgress.highScores).forEach(([levelNumber, record]) => {
+      const number = Number(levelNumber);
+      if (
+        Number.isInteger(number)
+        && number >= 1
+        && number <= maximumLevel
+        && record
+        && Number.isFinite(record.score)
+        && record.score >= 0
+        && Number.isInteger(record.stars)
+        && record.stars >= 1
+        && record.stars <= 3
+        && Number.isFinite(record.timeSeconds)
+        && record.timeSeconds >= 0
+      ) {
+        scoreState.highScores[number] = {
+          score: Math.floor(record.score),
+          stars: record.stars,
+          timeSeconds: record.timeSeconds
+        };
+      }
+    });
+  }
+  refreshTotalScore();
 }
 
 function saveProgression() {
   try {
     window.localStorage.setItem(progressionStorageKey, JSON.stringify({
       highestUnlockedLevel: progression.highestUnlockedLevel,
-      completedLevels: [...progression.completedLevels].sort((first, second) => first - second)
+      completedLevels: [...progression.completedLevels].sort((first, second) => first - second),
+      highScores: scoreState.highScores
     }));
     progressionStorageMessage =
       "Complete each level to unlock the next. Completed levels remain open to replay.";
@@ -135,6 +190,136 @@ function saveProgression() {
       "Progress is available for this visit, but couldn't be saved in this browser.";
   }
   levelProgressStatus.textContent = progressionStorageMessage;
+}
+
+function updateScoreDisplay() {
+  hudLevelScore.textContent = String(scoreState.levelScore);
+  hudTotalScore.textContent = String(scoreState.totalScore);
+}
+
+function refreshTotalScore() {
+  const savedScore = Object.values(scoreState.highScores).reduce(
+    (total, record) => total + record.score,
+    0
+  );
+  const currentBest = scoreState.highScores[scene.level.number];
+  const currentImprovement = Math.max(
+    0,
+    scoreState.levelScore - (currentBest ? currentBest.score : 0)
+  );
+  scoreState.totalScore = savedScore + currentImprovement;
+}
+
+function resetLevelScore() {
+  scoreState.levelScore = 0;
+  scoreState.patternPoints = 0;
+  scoreState.spoolPoints = 0;
+  scoreState.speedPoints = 0;
+  scoreState.penaltyPoints = 0;
+  scoreState.completedPatterns = 0;
+  scoreState.incorrectConnections = 0;
+  scoreState.startedAt = performance.now();
+  scoreState.finalized = false;
+  scoreState.result = null;
+  refreshTotalScore();
+  updateScoreDisplay();
+}
+
+function changeLevelScore(points) {
+  const previousScore = scoreState.levelScore;
+  scoreState.levelScore = Math.max(0, previousScore + points);
+  const scoreChange = scoreState.levelScore - previousScore;
+  refreshTotalScore();
+  updateScoreDisplay();
+  return scoreChange;
+}
+
+function awardPatternPoints() {
+  const gained = changeLevelScore(scoreRules.patternComplete);
+  scoreState.patternPoints += gained;
+  scoreState.completedPatterns += 1;
+}
+
+function awardSpoolPoints() {
+  const gained = changeLevelScore(scoreRules.spoolCollected);
+  scoreState.spoolPoints += gained;
+}
+
+function deductIncorrectPoints() {
+  const lost = -changeLevelScore(-scoreRules.incorrectConnection);
+  scoreState.penaltyPoints += lost;
+  scoreState.incorrectConnections += 1;
+}
+
+function calculateLevelScore() {
+  if (scoreState.finalized) {
+    return scoreState.result;
+  }
+
+  const elapsedSeconds = Math.max(0, (performance.now() - scoreState.startedAt) / 1000);
+  const totalSteps = scene.level.bobbinStations.reduce(
+    (total, station) => total + station.targetPattern.length,
+    0
+  );
+  const speedTargetSeconds = scoreRules.speedTargetBaseSeconds
+    + totalSteps * scoreRules.speedTargetPerStepSeconds;
+  const speedBonus = Math.max(
+    0,
+    Math.floor((speedTargetSeconds - elapsedSeconds) * scoreRules.speedPointsPerSecond)
+  );
+  scoreState.speedPoints += changeLevelScore(speedBonus);
+
+  const patternBase = scoreState.completedPatterns * scoreRules.patternComplete;
+  const possibleBonus = scene.level.tide.spools.length * scoreRules.spoolCollected
+    + speedTargetSeconds * scoreRules.speedPointsPerSecond;
+  const threeStarScore = patternBase + Math.ceil(possibleBonus * 0.5);
+  const stars = scoreState.levelScore >= threeStarScore
+    ? 3
+    : scoreState.levelScore >= Math.ceil(patternBase * 0.6)
+      ? 2
+      : 1;
+  const previousBest = scoreState.highScores[scene.level.number];
+  const isNewHighScore = !previousBest || scoreState.levelScore > previousBest.score;
+  const record = {
+    score: Math.max(scoreState.levelScore, previousBest ? previousBest.score : 0),
+    stars: isNewHighScore ? stars : previousBest.stars,
+    timeSeconds: isNewHighScore ? elapsedSeconds : previousBest.timeSeconds
+  };
+  if (isNewHighScore) {
+    scoreState.highScores[scene.level.number] = record;
+  }
+  refreshTotalScore();
+  updateScoreDisplay();
+
+  scoreState.finalized = true;
+  scoreState.result = {
+    elapsedSeconds,
+    speedTargetSeconds,
+    speedBonus: scoreState.speedPoints,
+    stars,
+    isNewHighScore,
+    highScore: record.score
+  };
+  return scoreState.result;
+}
+
+function updateCompletionScore(result) {
+  completionStars.textContent = `${"★".repeat(result.stars)}${"☆".repeat(3 - result.stars)}`;
+  completionStars.setAttribute(
+    "aria-label",
+    `${result.stars} ${result.stars === 1 ? "star" : "stars"}`
+  );
+  completionLevelScore.textContent = String(scoreState.levelScore);
+  completionTotalScore.textContent = String(scoreState.totalScore);
+  completionHighScore.textContent = String(result.highScore);
+  const rewards = [
+    `Patterns +${scoreState.patternPoints}`,
+    `Spools +${scoreState.spoolPoints}`,
+    `Speed +${result.speedBonus}`,
+    `Mistakes −${scoreState.penaltyPoints}`
+  ];
+  completionRewards.textContent =
+    `${result.isNewHighScore ? "NEW LEVEL HIGH SCORE · " : ""}${rewards.join(" · ")}`;
 }
 
 function updateLevelProgress(level) {
@@ -364,6 +549,11 @@ function handleWindResult(result) {
     return;
   }
 
+  if (result.accepted && result.correct === false) {
+    deductIncorrectPoints();
+  } else if (result.accepted && result.correct && result.complete) {
+    awardPatternPoints();
+  }
   updateSpoolMeters();
   if (bobbinSystem.session) {
     updateBobbinPanel();
@@ -401,6 +591,8 @@ function dismissTutorial() {
 }
 
 function showLevelComplete() {
+  const scoreResult = calculateLevelScore();
+  updateCompletionScore(scoreResult);
   clearWorldFeedback();
   scene.mode = "level-complete";
   heldKeys.clear();
@@ -481,6 +673,7 @@ function update(deltaSeconds) {
     if (event.type === "collision") {
       showWorldFeedback("Swept by the tide! Keep moving.", "collision");
     } else if (event.type === "pickup") {
+      awardSpoolPoints();
       updateSpoolMeters();
       showWorldFeedback(`Thread spool collected · +${event.energyRestored} energy`, "pickup");
     }
@@ -519,6 +712,9 @@ function launchLevel(level) {
       `Level ${level.number} is locked. Complete Level ${level.number - 1} first.`;
     return;
   }
+  if (!scoreState.finalized) {
+    scoreState.levelScore = 0;
+  }
   bobbinSystem.startLevel(level);
   tideSystem.reset(level);
   clearWorldFeedback();
@@ -528,6 +724,7 @@ function launchLevel(level) {
   gameOverScreen.hidden = true;
   heldKeys.clear();
   scene.level = level;
+  resetLevelScore();
   platformSystem.reset(level);
   scene.player.reset(level.playerStart.x, level.playerStart.y);
   scene.mode = level.tutorial ? "tutorial" : "playing";
