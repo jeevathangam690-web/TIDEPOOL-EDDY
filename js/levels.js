@@ -1,6 +1,68 @@
 window.Tidepool = window.Tidepool || {};
 
-function createLevel(number, name, stationX, targetPattern, spoolSettings) {
+function createTideFeatures(number, stationX, width, groundY, settings) {
+  const leftMinX = Math.max(62, stationX - 320);
+  const leftMaxX = Math.max(leftMinX + 110, stationX - 140);
+  const rightMinX = Math.min(width - 240, stationX + 120);
+  const rightMaxX = Math.min(width - 62, stationX + 300);
+  const eddyMinX = Math.max(48, stationX - 145);
+  const eddyMaxX = Math.min(width - 48, stationX + 65);
+
+  return {
+    settings,
+    currents: [
+      {
+        id: `level-${number}-current-left`,
+        x: (leftMinX + leftMaxX) / 2,
+        y: groundY - 103,
+        width: 112,
+        height: 28,
+        minX: leftMinX,
+        maxX: leftMaxX,
+        direction: number % 2 === 0 ? -1 : 1
+      },
+      {
+        id: `level-${number}-current-right`,
+        x: (rightMinX + rightMaxX) / 2,
+        y: groundY - 92,
+        width: 98,
+        height: 28,
+        minX: rightMinX,
+        maxX: rightMaxX,
+        direction: number % 2 === 0 ? 1 : -1
+      }
+    ],
+    eddies: [
+      {
+        id: `level-${number}-eddy`,
+        x: (eddyMinX + eddyMaxX) / 2,
+        y: groundY - 115,
+        radius: 25,
+        minX: eddyMinX,
+        maxX: eddyMaxX,
+        direction: number % 2 === 0 ? -1 : 1
+      }
+    ],
+    spools: [
+      {
+        id: `level-${number}-spool-left`,
+        x: Math.max(30, stationX - 180),
+        y: groundY - 22,
+        radius: 13,
+        energyAmount: settings.pickupEnergy
+      },
+      {
+        id: `level-${number}-spool-right`,
+        x: Math.min(width - 30, stationX + 180),
+        y: groundY - 22,
+        radius: 13,
+        energyAmount: settings.pickupEnergy
+      }
+    ]
+  };
+}
+
+function createLevel(number, name, stationX, targetPattern, spoolSettings, tideSettings) {
   const width = 960;
   const height = 540;
   const groundY = 500;
@@ -24,6 +86,7 @@ function createLevel(number, name, stationX, targetPattern, spoolSettings) {
     bounds: { left: 0, right: width, top: 0, bottom: height },
     playerStart: { x: 480, y: groundY },
     spoolSettings,
+    tide: createTideFeatures(number, stationX, width, groundY, tideSettings),
     platforms,
     obstacles,
     colliders: [...platforms, ...obstacles],
@@ -53,6 +116,10 @@ window.Tidepool.levels = [
     overheatThreshold: 82,
     recoveryTemperature: 46,
     windInterval: 0.35
+  }, {
+    currentSpeed: 64,
+    eddySpeed: 35,
+    pickupEnergy: 18
   }),
   createLevel(2, "Shellsong Cove", 395, ["A", "B", "A", "A", "B"], {
     energyCapacity: 115,
@@ -66,6 +133,10 @@ window.Tidepool.levels = [
     overheatThreshold: 84,
     recoveryTemperature: 44,
     windInterval: 0.38
+  }, {
+    currentSpeed: 72,
+    eddySpeed: 39,
+    pickupEnergy: 20
   }),
   createLevel(3, "Kelp Garden", 565, ["B", "B", "A", "B", "A", "A"], {
     energyCapacity: 130,
@@ -79,6 +150,10 @@ window.Tidepool.levels = [
     overheatThreshold: 86,
     recoveryTemperature: 48,
     windInterval: 0.34
+  }, {
+    currentSpeed: 82,
+    eddySpeed: 44,
+    pickupEnergy: 22
   }),
   createLevel(4, "Moonlit Inlet", 415, ["A", "A", "B", "A", "B", "B"], {
     energyCapacity: 110,
@@ -92,6 +167,10 @@ window.Tidepool.levels = [
     overheatThreshold: 83,
     recoveryTemperature: 45,
     windInterval: 0.4
+  }, {
+    currentSpeed: 92,
+    eddySpeed: 50,
+    pickupEnergy: 24
   }),
   createLevel(5, "The Far Tide", 545, ["B", "A", "A", "B", "B", "A", "B"], {
     energyCapacity: 150,
@@ -105,6 +184,10 @@ window.Tidepool.levels = [
     overheatThreshold: 88,
     recoveryTemperature: 48,
     windInterval: 0.32
+  }, {
+    currentSpeed: 104,
+    eddySpeed: 56,
+    pickupEnergy: 26
   })
 ];
 window.Tidepool.startingLevel = window.Tidepool.levels[0];

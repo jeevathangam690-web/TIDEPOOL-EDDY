@@ -40,6 +40,7 @@ const windButton = document.querySelector("#wind-thread");
 const screens = [mainMenu, levelScreen, instructionsScreen];
 const heldKeys = new Set();
 const bobbinSystem = new window.Tidepool.BobbinSystem();
+const tideSystem = new window.Tidepool.TideSystem();
 const sound = {
   enabled: false,
   context: null,
@@ -53,8 +54,11 @@ const scene = {
     window.Tidepool.startingLevel.playerStart.y
   ),
   elapsedSeconds: 0,
-  mode: "menu"
+  mode: "menu",
+  worldFeedbackTimer: 0
 };
+
+tideSystem.reset(scene.level);
 
 function populateLevelList() {
   for (const level of window.Tidepool.levels) {
@@ -200,6 +204,7 @@ function updateSpoolMeters() {
 }
 
 function triggerGameOver() {
+  clearWorldFeedback();
   scene.mode = "gameover";
   heldKeys.clear();
   bobbinSystem.exit();
@@ -229,8 +234,21 @@ function handleWindResult(result) {
   }
 }
 
+function showWorldFeedback(message, kind) {
+  scene.worldFeedbackTimer = 1.8;
+  gameStatus.classList.remove("is-collision", "is-pickup");
+  gameStatus.classList.add(`is-${kind}`);
+  gameStatus.textContent = message;
+}
+
+function clearWorldFeedback() {
+  scene.worldFeedbackTimer = 0;
+  gameStatus.classList.remove("is-collision", "is-pickup");
+}
+
 function render(timeSeconds) {
   window.Tidepool.drawLevel(context, scene.level, timeSeconds);
+  tideSystem.draw(context, timeSeconds);
   bobbinSystem.draw(
     context,
     scene.level,
@@ -264,9 +282,29 @@ function update(deltaSeconds) {
     left: heldKeys.has("arrowleft") || heldKeys.has("a"),
     right: heldKeys.has("arrowright") || heldKeys.has("d")
   }, scene.level);
+
+  const tideEvents = tideSystem.update(deltaSeconds, scene.player, bobbinSystem);
+  tideEvents.forEach((event) => {
+    if (event.type === "collision") {
+      showWorldFeedback("Swept by the tide! Keep moving.", "collision");
+    } else if (event.type === "pickup") {
+      updateSpoolMeters();
+      showWorldFeedback(`Thread spool collected · +${event.energyRestored} energy`, "pickup");
+    }
+  });
+
+  if (scene.worldFeedbackTimer > 0) {
+    scene.worldFeedbackTimer = Math.max(0, scene.worldFeedbackTimer - deltaSeconds);
+    if (scene.worldFeedbackTimer === 0) {
+      clearWorldFeedback();
+      gameStatus.textContent =
+        `Level ${String(scene.level.number).padStart(2, "0")} · ${scene.level.name}`;
+    }
+  }
 }
 
 function showScreen(screen) {
+  clearWorldFeedback();
   bobbinSystem.exit();
   bobbinOverlay.hidden = true;
   gameOverScreen.hidden = true;
@@ -282,6 +320,8 @@ function showScreen(screen) {
 
 function launchLevel(level) {
   bobbinSystem.startLevel(level);
+  tideSystem.reset(level);
+  clearWorldFeedback();
   bobbinOverlay.hidden = true;
   gameOverScreen.hidden = true;
   heldKeys.clear();
@@ -315,6 +355,7 @@ function enterBobbin() {
   }
 
   scene.mode = "bobbin";
+  clearWorldFeedback();
   heldKeys.clear();
   gameHud.hidden = true;
   bobbinOverlay.hidden = false;
@@ -325,6 +366,7 @@ function enterBobbin() {
 
 function exitBobbin() {
   bobbinSystem.exit();
+  clearWorldFeedback();
   bobbinOverlay.hidden = true;
   gameHud.hidden = false;
   scene.mode = "playing";

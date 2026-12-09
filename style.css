@@ -1036,6 +1036,16 @@ kbd {
   text-transform: uppercase;
 }
 
+.game-footer p.is-collision {
+  color: #ffd08c;
+  text-shadow: 0 0 12px rgb(255 184 112 / 46%);
+}
+
+.game-footer p.is-pickup {
+  color: #c6f0dc;
+  text-shadow: 0 0 12px rgb(167 214 193 / 40%);
+}
+
 .game-footer p span {
   padding: 0 4px;
   color: #53766e;

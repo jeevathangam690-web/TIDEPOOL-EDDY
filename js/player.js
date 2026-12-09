@@ -8,6 +8,7 @@ window.Tidepool.Player = class Player {
     this.jumpStrength = 515;
     this.facing = 1;
     this.animationTime = 0;
+    this.hitFlashTime = 0;
     this.reset(x, y);
   }
 
@@ -20,6 +21,7 @@ window.Tidepool.Player = class Player {
     this.grounded = true;
     this.facing = 1;
     this.animationTime = 0;
+    this.hitFlashTime = 0;
   }
 
   stop() {
@@ -39,6 +41,7 @@ window.Tidepool.Player = class Player {
   }
 
   update(deltaSeconds, input, level) {
+    this.hitFlashTime = Math.max(0, this.hitFlashTime - deltaSeconds);
     const direction = Number(input.right) - Number(input.left);
     if (direction !== 0) {
       this.facing = direction;
@@ -89,6 +92,11 @@ window.Tidepool.Player = class Player {
 
     context.save();
     context.translate(this.x, this.y + bodyBob);
+    if (this.hitFlashTime > 0) {
+      context.globalAlpha = Math.floor(this.hitFlashTime * 22) % 2 === 0 ? 0.55 : 1;
+      context.shadowColor = "#fff0c8";
+      context.shadowBlur = 14;
+    }
     context.scale(this.facing, 1);
 
     context.save();

@@ -164,6 +164,10 @@ window.Tidepool.BobbinSystem = class BobbinSystem {
     return this.spool ? this.spool.getStatus() : null;
   }
 
+  restoreEnergy(amount) {
+    return this.spool ? this.spool.restoreEnergy(amount) : 0;
+  }
+
   update(deltaSeconds, winding) {
     if (!this.spool) {
       return null;

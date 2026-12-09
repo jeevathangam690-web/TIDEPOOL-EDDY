@@ -49,6 +49,19 @@ window.Tidepool.SpoolMeter = class SpoolMeter {
       && this.elapsedSeconds - this.lastWindTime >= this.settings.windInterval;
   }
 
+  restoreEnergy(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return 0;
+    }
+
+    const previousEnergy = this.energy;
+    this.energy = Math.min(
+      this.settings.energyCapacity,
+      this.energy + amount
+    );
+    return this.energy - previousEnergy;
+  }
+
   consumeWind() {
     if (this.energy <= 0) {
       return { gameOver: true };
