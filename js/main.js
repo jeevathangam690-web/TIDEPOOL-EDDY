@@ -312,7 +312,7 @@ function showLevelComplete() {
   levelCompleteTitle.textContent =
     `Level ${scene.level.number} Completed`;
   levelCompleteMessage.textContent = scene.level.bobbinStations.length > 1
-    ? `You completed all ${scene.level.bobbinStations.length} bobbin patterns in ${scene.level.name}. The crossing is yours to explore.`
+    ? `You completed all ${scene.level.bobbinStations.length} bobbin patterns in ${scene.level.name}. The tidepool is yours to explore.`
     : `You completed the ${scene.level.name} bobbin pattern. The cove is yours to explore.`;
   levelCompleteScreen.hidden = false;
   gameStatus.textContent = levelCompleteTitle.textContent;

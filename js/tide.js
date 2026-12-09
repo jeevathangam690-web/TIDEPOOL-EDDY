@@ -158,18 +158,53 @@ window.Tidepool.TideSystem = class TideSystem {
   }
 
   drawCurrent(context, current, timeSeconds) {
+    const moonlit = this.level && this.level.theme === "moonlit-pools";
     context.save();
     context.translate(current.x, current.y);
     context.globalAlpha = 0.83;
+    if (moonlit) {
+      const glow = context.createRadialGradient(
+        0,
+        0,
+        2,
+        0,
+        0,
+        current.width * 0.72
+      );
+      glow.addColorStop(0, "rgb(141 151 255 / 27%)");
+      glow.addColorStop(1, "rgb(141 151 255 / 0%)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.ellipse(
+        0,
+        0,
+        current.width * 0.72,
+        current.height * 1.8,
+        0,
+        0,
+        Math.PI * 2
+      );
+      context.fill();
+    }
+
     const water = context.createLinearGradient(
       0,
       -current.height / 2,
       0,
       current.height / 2
     );
-    water.addColorStop(0, "rgb(165 242 219 / 14%)");
-    water.addColorStop(0.5, "rgb(92 211 198 / 48%)");
-    water.addColorStop(1, "rgb(35 148 169 / 14%)");
+    water.addColorStop(
+      0,
+      moonlit ? "rgb(168 176 255 / 18%)" : "rgb(165 242 219 / 14%)"
+    );
+    water.addColorStop(
+      0.5,
+      moonlit ? "rgb(130 125 233 / 53%)" : "rgb(92 211 198 / 48%)"
+    );
+    water.addColorStop(
+      1,
+      moonlit ? "rgb(77 98 197 / 19%)" : "rgb(35 148 169 / 14%)"
+    );
     context.fillStyle = water;
     context.beginPath();
     context.ellipse(
@@ -194,7 +229,9 @@ window.Tidepool.TideSystem = class TideSystem {
         current.width * 0.38,
         row * 6 + offset
       );
-      context.strokeStyle = "rgb(224 255 237 / 68%)";
+      context.strokeStyle = moonlit
+        ? "rgb(229 231 255 / 82%)"
+        : "rgb(224 255 237 / 68%)";
       context.lineWidth = row === 0 ? 2 : 1;
       context.stroke();
     }
@@ -203,9 +240,21 @@ window.Tidepool.TideSystem = class TideSystem {
 
   drawEddy(context, eddy, timeSeconds) {
     const rotation = timeSeconds * 1.8 * (eddy.direction || 1);
+    const moonlit = this.level && this.level.theme === "moonlit-pools";
     context.save();
     context.translate(eddy.x, eddy.y);
-    context.fillStyle = "rgb(54 184 184 / 20%)";
+    if (moonlit) {
+      const glow = context.createRadialGradient(0, 0, 3, 0, 0, eddy.radius * 2.2);
+      glow.addColorStop(0, "rgb(145 135 255 / 35%)");
+      glow.addColorStop(1, "rgb(103 121 244 / 0%)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(0, 0, eddy.radius * 2.2, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.fillStyle = moonlit
+      ? "rgb(91 95 186 / 31%)"
+      : "rgb(54 184 184 / 20%)";
     context.beginPath();
     context.arc(0, 0, eddy.radius, 0, Math.PI * 2);
     context.fill();
@@ -216,13 +265,15 @@ window.Tidepool.TideSystem = class TideSystem {
       context.beginPath();
       context.arc(0, 0, radius, start, start + Math.PI * 1.45);
       context.strokeStyle = ring === 2
-        ? "rgb(212 255 236 / 82%)"
-        : "rgb(117 228 214 / 74%)";
+        ? moonlit ? "rgb(238 235 255 / 92%)" : "rgb(212 255 236 / 82%)"
+        : moonlit ? "rgb(174 168 255 / 86%)" : "rgb(117 228 214 / 74%)";
       context.lineWidth = ring === 2 ? 2 : 1.5;
       context.lineCap = "round";
       context.stroke();
     }
-    context.fillStyle = "rgb(222 255 238 / 90%)";
+    context.fillStyle = moonlit
+      ? "rgb(242 239 255 / 96%)"
+      : "rgb(222 255 238 / 90%)";
     context.beginPath();
     context.arc(0, 0, 2.5 + Math.sin(timeSeconds * 4) * 0.8, 0, Math.PI * 2);
     context.fill();
@@ -231,6 +282,7 @@ window.Tidepool.TideSystem = class TideSystem {
 
   drawSpool(context, spool, timeSeconds) {
     const progress = Math.min(spool.pickupElapsed / 0.72, 1);
+    const moonlit = this.level && this.level.theme === "moonlit-pools";
     if (!spool.active && progress >= 1) {
       return;
     }
@@ -243,21 +295,27 @@ window.Tidepool.TideSystem = class TideSystem {
       context.rotate(Math.sin(timeSeconds * 1.4 + spool.x) * 0.08);
 
       const glow = context.createRadialGradient(0, 0, 2, 0, 0, spool.radius * 2.5);
-      glow.addColorStop(0, "rgb(255 230 166 / 42%)");
-      glow.addColorStop(1, "rgb(255 230 166 / 0%)");
+      glow.addColorStop(
+        0,
+        moonlit ? "rgb(206 210 255 / 52%)" : "rgb(255 230 166 / 42%)"
+      );
+      glow.addColorStop(
+        1,
+        moonlit ? "rgb(163 170 255 / 0%)" : "rgb(255 230 166 / 0%)"
+      );
       context.fillStyle = glow;
       context.beginPath();
       context.arc(0, 0, spool.radius * 2.5, 0, Math.PI * 2);
       context.fill();
 
-      context.fillStyle = "#d7b676";
-      context.strokeStyle = "#fff0c8";
+      context.fillStyle = moonlit ? "#aeb9ee" : "#d7b676";
+      context.strokeStyle = moonlit ? "#eff0ff" : "#fff0c8";
       context.lineWidth = 1.5;
       context.beginPath();
       context.ellipse(0, 0, spool.radius * 0.66, spool.radius, 0, 0, Math.PI * 2);
       context.fill();
       context.stroke();
-      context.strokeStyle = "#fff0c8";
+      context.strokeStyle = moonlit ? "#eff0ff" : "#fff0c8";
       context.lineWidth = 1;
       for (let wrap = -1; wrap <= 1; wrap += 1) {
         context.beginPath();
@@ -265,13 +323,13 @@ window.Tidepool.TideSystem = class TideSystem {
         context.lineTo(spool.radius * 0.48, wrap * 5);
         context.stroke();
       }
-      context.fillStyle = "#fff4d8";
+      context.fillStyle = moonlit ? "#f5f2ff" : "#fff4d8";
       context.beginPath();
       context.arc(0, 0, 2, 0, Math.PI * 2);
       context.fill();
     } else {
       context.globalAlpha = 1 - progress;
-      context.strokeStyle = "#fff0c8";
+      context.strokeStyle = moonlit ? "#eff0ff" : "#fff0c8";
       context.lineWidth = 3 * (1 - progress) + 1;
       context.beginPath();
       context.arc(0, 0, spool.radius + progress * 27, 0, Math.PI * 2);
@@ -279,7 +337,7 @@ window.Tidepool.TideSystem = class TideSystem {
       for (let spark = 0; spark < 6; spark += 1) {
         const angle = spark * Math.PI / 3 + progress * 2;
         const radius = spool.radius + progress * 20;
-        context.fillStyle = "#fff0c8";
+        context.fillStyle = moonlit ? "#eff0ff" : "#fff0c8";
         context.beginPath();
         context.arc(Math.cos(angle) * radius, Math.sin(angle) * radius, 2, 0, Math.PI * 2);
         context.fill();
@@ -291,9 +349,12 @@ window.Tidepool.TideSystem = class TideSystem {
   drawEffect(context, effect) {
     const progress = effect.elapsed / effect.duration;
     const radius = effect.type === "splash" ? 9 + progress * 37 : 12 + progress * 31;
+    const moonlit = this.level && this.level.theme === "moonlit-pools";
     context.save();
     context.globalAlpha = 1 - progress;
-    context.strokeStyle = effect.type === "splash" ? "#d7fff0" : "#fff0c8";
+    context.strokeStyle = effect.type === "splash"
+      ? moonlit ? "#e5e8ff" : "#d7fff0"
+      : moonlit ? "#e5e8ff" : "#fff0c8";
     context.lineWidth = 3 * (1 - progress) + 1;
     context.beginPath();
     context.arc(effect.x, effect.y, radius, 0, Math.PI * 2);
